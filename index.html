@@ -62,13 +62,14 @@ header p{margin:6px 0 0;font-size:18px;opacity:.9}
 .preco small{font-size:17px;font-weight:600;color:var(--soft)}
 </style>
 <style>
-.abas{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 0 0}
-.abas button{min-height:60px;font-size:21px;font-weight:800;border-radius:14px;border:2px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
+.abas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px 0 0}
+.abas button{min-height:64px;font-size:18px;line-height:1.15;padding:4px 6px;font-weight:800;border-radius:14px;border:2px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
+@media(max-width:600px){.abas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .abas button.on{background:var(--green);color:light-dark(#fff,#14201a)}
 .abas button:focus-visible{outline:4px solid var(--corn);outline-offset:3px}
 </style>
 <main class="wrap">
-<nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button></nav>
+<nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button><button data-aba="animais">Animais</button><button data-aba="relatorios">Relatórios</button></nav>
 <div id="aba-racoes">
 <style>
 .aviso-site{margin-top:20px;background:light-dark(#fff6d6,#3a3214);border:3px solid var(--corn);border-radius:18px;padding:18px 20px}
@@ -154,10 +155,21 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
   </div>
 </section>
 
-<details class="box">
-  <summary>Compras anteriores</summary>
-  <div class="hist" id="hist"></div>
-</details>
+<section class="box exp" id="backup">
+  <h2>Cópia de segurança</h2>
+  <p class="dica">Guarda tudo num arquivo: preços, receitas, tratos, pesagens e compras. Mande para o seu WhatsApp ou salve em Arquivos. Se trocar de celular ou perder os dados, é só restaurar.</p>
+  <div class="acoes">
+    <button class="btn" id="bkSalvar">Fazer cópia de segurança</button>
+    <button class="btn claro" id="bkAbrir">Restaurar cópia</button>
+  </div>
+  <input type="file" id="bkArq" accept=".json,application/json,text/plain" hidden>
+  <p class="msg" id="bkAviso"></p>
+  <div id="bkConf" hidden>
+    <p class="alerta" id="bkConfTxt" style="font-size:18px"></p>
+    <div class="acoes"><button class="btn perigo" id="bkSim">Sim, trocar pelos dados da cópia</button><button class="btn claro" id="bkNao">Cancelar</button></div>
+  </div>
+</section>
+
 </div>
 
 <div id="aba-gado" hidden>
@@ -212,8 +224,11 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 </div>
 
 <section class="box" style="margin-bottom:24px">
-  <h2>Nova pesagem</h2>
-  <p class="dica">A cada 30 dias. Use o peso médio por cabeça.</p>
+  <h2>Pesagem do lote</h2>
+  <p class="dica">A pesagem é feita na aba <b>Animais</b>, pesando cada brinco. A média do lote vem para cá sozinha.</p>
+  <p class="prox" id="pStatus" style="margin:0 0 14px"></p>
+  <button class="btn cheio" id="irAnimais">Pesar o lote na aba Animais</button>
+  <details style="margin:16px 0 0"><summary style="font-size:18px">Sem os brincos? Registrar só a média</summary>
   <div class="form">
     <label>Dia<input class="inp" type="date" id="pData"></label>
     <div class="lin">
@@ -223,14 +238,78 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
     <button class="btn cheio" id="pAdd">Registrar pesagem</button>
     <p class="msg" id="pAviso"></p>
   </div>
+  </details>
 </section>
 
-<div class="topo"><h2 class="sec">Resultado por período</h2><button class="btn claro" id="copRes">Copiar resumo</button></div>
-<p class="msg" id="copAviso"></p>
-<div class="periodos" id="periodos"></div>
 
 <details class="box"><summary>Tratos registrados</summary><ul class="reg" id="lTratos"></ul></details>
 <details class="box"><summary>Pesagens registradas</summary><ul class="reg" id="lPesos"></ul></details>
+</div>
+<div id="aba-animais" hidden>
+<style>
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pl b{font-size:20px}.pl small{display:block;color:var(--soft);font-size:16px}
+.pl .inp{width:100%;text-align:right}
+.rat{list-style:none;margin:0;padding:0}
+.rat li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rat li b{font-size:21px}.rat small{display:block;color:var(--soft);font-size:16px}
+.rat .dir{text-align:right;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:14px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.tag.bom{background:light-dark(#d9f2e1,#1f4a33);color:var(--green)}.tag.mau{background:light-dark(#fde2df,#4a2220);color:var(--red)}
+.animal h3{font-size:24px;margin-bottom:8px}
+.animal .reg li{font-size:17px}
+</style>
+<div class="g2">
+  <section class="box">
+    <h2>Adicionar animal</h2>
+    <p class="dica">Um de cada vez, pelo número do brinco.</p>
+    <div class="form">
+      <label>Número do brinco<input class="inp" id="aBrinco" autocomplete="off"></label>
+      <label>Dia<input class="inp" type="date" id="aData"></label>
+      <label>Peso (kg)<input class="inp" id="aPeso" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <button class="btn cheio" id="aAdd">Adicionar animal</button>
+      <p class="msg" id="aAviso"></p>
+    </div>
+  </section>
+  <section class="box">
+    <h2>O lote</h2>
+    <p class="dica" id="loteDica">Ainda não tem animais.</p>
+    <div class="big" id="loteRes"></div>
+  </section>
+</div>
+
+<section class="box" style="margin-bottom:24px">
+  <h2>Pesar o lote</h2>
+  <p class="dica">Coloque o peso de cada animal. Quem ficar em branco não entra nessa pesagem. A média vai sozinha para "Trato e pesagem".</p>
+  <div class="form">
+    <label>Dia da pesagem<input class="inp" type="date" id="lData"></label>
+    <div id="lLista"></div>
+    <button class="btn cheio" id="lSalvar">Salvar pesagem do lote</button>
+    <p class="msg" id="lAviso"></p>
+  </div>
+</section>
+
+
+<h2 class="sec" style="margin:8px 0 14px">Animais</h2>
+<div class="receitas" id="lAnimais"></div>
+</div>
+<div id="aba-relatorios" hidden>
+<p class="dica" style="margin:20px 0 0">Tudo o que as outras abas registram aparece aqui.</p>
+<h2 class="sec" style="margin:18px 0 6px">1. Lote por período</h2>
+<p class="dica">Um cartão para cada intervalo entre pesagens do lote, com o mais novo em cima.</p>
+<div class="topo"><span></span><button class="btn claro" id="copRes">Copiar resumo</button></div>
+<p class="msg" id="copAviso"></p>
+<div class="periodos" id="periodos"></div>
+
+<h2 class="sec" style="margin:18px 0 6px">2. Cada animal</h2>
+<div class="topo"><h3 style="font-size:22px">Rateio da ração pelo peso</h3><button class="btn claro" id="rCopiar">Copiar rateio</button></div>
+<p class="dica">O custo da ração é dividido entre os animais pelo peso de cada um: quem pesa mais fica com uma parte maior.</p>
+<div class="form" style="margin-bottom:8px"><label>Período<select class="inp" id="rPer"></select></label></div>
+<p class="msg" id="rAviso"></p>
+<section class="box" style="margin-bottom:24px"><div id="rateio"></div></section>
+
+<h2 class="sec" style="margin:18px 0 6px">3. Preços das compras</h2>
+<section class="box" style="margin-bottom:40px"><div class="hist" id="hist"></div></section>
 </div>
 </main>
 
@@ -263,6 +342,7 @@ if (!Array.isArray(dados.receitas)) dados.receitas = JSON.parse(document.getElem
 let precos = copia(dados.precos), receitas = copia(dados.receitas || []);
 let editando = null, rascunho = null;
 let pesagens = copia(dados.pesagens || []), tratos = copia(dados.tratos || []);
+let animais = copia(dados.animais || []), pesos = copia(dados.pesos || []);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -412,7 +492,7 @@ async function salvar() {
   const mudouPreco = JSON.stringify(precos) !== JSON.stringify(dados.precos);
   const antigos = (dados.historico || []).filter(c => diaDe(c.em) !== diaDe(agora));
   const hist = mudouPreco ? umPorDia([{em: agora, precos: copia(precos)}, ...antigos]).slice(0, 30) : umPorDia(dados.historico || []);
-  const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist, pesagens: copia(pesagens), tratos: copia(tratos)};
+  const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist, pesagens: copia(pesagens), tratos: copia(tratos), animais: copia(animais), pesos: copia(pesos)};
   try { localStorage.setItem('racoes-dados', JSON.stringify(novo)); } catch(e) {}
   let msg = 'Salvo neste celular ✓';
   if (artifact) {
@@ -457,18 +537,21 @@ $('expTxt').addEventListener('click', async () => {
 
 /* ---------- abas ---------- */
 function mostrarAba(a) {
-  if (a !== 'gado') a = 'racoes';
-  $('aba-racoes').hidden = a !== 'racoes'; $('aba-gado').hidden = a !== 'gado';
+  if (!['gado','animais','relatorios'].includes(a)) a = 'racoes';
+  for (const n of ['racoes','gado','animais','relatorios']) $('aba-' + n).hidden = a !== n;
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
 }
 document.querySelector('.abas').addEventListener('click', e => {
   const b = e.target.closest('[data-aba]'); if (!b) return;
   mostrarAba(b.dataset.aba);
-  try { history.replaceState(null, '', b.dataset.aba === 'gado' ? '#gado' : location.pathname + location.search); } catch(err) {}
+  try { history.replaceState(null, '', b.dataset.aba === 'racoes' ? location.pathname + location.search : '#' + b.dataset.aba); } catch(err) {}
   if (b.dataset.aba === 'gado') desenharGado();
+  if (b.dataset.aba === 'animais') desenharAnimais();
+  if (b.dataset.aba === 'relatorios') { desenharGado(); desenharAnimais(); desenharHist(); }
 });
 
 /* ---------- trato e pesagem ---------- */
+document.addEventListener('click', e => { if (e.target.closest('#irAnimais')) { mostrarAba('animais'); try { history.replaceState(null, '', '#animais'); } catch(err) {} desenharAnimais(); const l = $('lData'); if (l) l.closest('section').scrollIntoView({block:'start', behavior:'smooth'}); } });
 const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 const dataDe = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const diasEntre = (a,b) => Math.round((dataDe(b) - dataDe(a)) / 86400000);
@@ -549,6 +632,7 @@ function desenharGado() {
     $('aberto').innerHTML = `<div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div>`;
     $('prox').textContent = '';
   }
+  $('pStatus').textContent = ult ? `Última pesagem: ${br(ult.data)} · ${ult.cabecas} cabeças · ${n1(ult.peso)} kg de média` + (ult.doLote ? ' (aba Animais)' : ' (só a média)') : 'Nenhuma pesagem ainda.';
   // períodos
   const per = periodos();
   $('periodos').innerHTML = per.length ? per.map(p => `<article class="box per"><h3>${br(p.a.data)} a ${br(p.b.data)} · ${p.dias} dias</h3>
@@ -567,7 +651,7 @@ function desenharGado() {
   // listas
   const ts = tratos.slice().sort((a,b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0).slice(0, 100);
   $('lTratos').innerHTML = ts.length ? ts.map(t => `<li><span>${esc(br(t.data))} · ${esc(t.receita)}<small class="num">${kg(t.kg)} × ${real(t.custoKg)} = ${real(t.kg*t.custoKg)}</small></span><button class="x" data-apagaT="${esc(t.id)}" aria-label="Apagar trato">×</button></li>`).join('') : '<li>Nenhum trato ainda.</li>';
-  $('lPesos').innerHTML = ps.length ? ps.slice().reverse().map(p => `<li><span>${esc(br(p.data))}<small class="num">${n1(p.peso)} kg de média · ${p.cabecas} cabeças</small></span><button class="x" data-apagaP="${esc(p.id)}" aria-label="Apagar pesagem">×</button></li>`).join('') : '<li>Nenhuma pesagem ainda.</li>';
+  $('lPesos').innerHTML = ps.length ? ps.slice().reverse().map(p => `<li><span>${esc(br(p.data))}<small class="num">${n1(p.peso)} kg de média · ${p.cabecas} cabeças${p.doLote ? ' · aba Animais' : ''}</small></span><button class="x" data-apagaP="${esc(p.id)}" aria-label="Apagar pesagem">×</button></li>`).join('') : '<li>Nenhuma pesagem ainda.</li>';
 }
 function apagarCom(b, fazer) {
   if (b.dataset.conf) { fazer(); desenharGado(); salvar(); return; }
@@ -589,6 +673,188 @@ $('copRes').addEventListener('click', async () => {
   catch(e) { $('txt').value = txt; mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
 });
 
+/* ---------- animais ---------- */
+const nomeBr = b => 'Brinco ' + b;
+const pesosDe = id => pesos.filter(p => p.animal === id).sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
+const ultimoPeso = id => { const ps = pesosDe(id); return ps[ps.length-1] || null; };
+const ordAnimais = () => animais.slice().sort((a,b) => String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', {numeric:true}));
+$('aData').value = hojeISO(); $('lData').value = hojeISO();
+function aMsg(id, t, ruim) { const a = $(id); a.textContent = t; a.style.color = ruim ? 'var(--red)' : ''; }
+
+$('aAdd').addEventListener('click', () => {
+  const br0 = $('aBrinco').value.trim().replace(/\s+/g,' '), d = $('aData').value, p = lerNum($('aPeso').value);
+  if (!br0) return aMsg('aAviso', 'Coloque o número do brinco.', true);
+  if (animais.some(a => String(a.brinco).toLowerCase() === br0.toLowerCase())) return aMsg('aAviso', 'Já tem um animal com esse brinco.', true);
+  if (!d) return aMsg('aAviso', 'Escolha o dia.', true);
+  if (!(p > 0)) return aMsg('aAviso', 'Coloque o peso.', true);
+  const a = {id: novoId(), brinco: br0, entrada: d};
+  animais.push(a); pesos.push({id: novoId(), animal: a.id, data: d, peso: p});
+  $('aBrinco').value = ''; $('aPeso').value = ''; aMsg('aAviso', `${nomeBr(br0)} adicionado ✓ ${n1(p)} kg`);
+  sincLote(); desenharAnimais(); desenharGado(); salvar(); $('aBrinco').focus();
+});
+
+$('lSalvar').addEventListener('click', () => {
+  const d = $('lData').value; if (!d) return aMsg('lAviso', 'Escolha o dia.', true);
+  let n = 0;
+  document.querySelectorAll('#lLista input[data-an]').forEach(inp => {
+    const p = lerNum(inp.value); if (!(p > 0)) return;
+    const id = inp.dataset.an;
+    pesos = pesos.filter(x => !(x.animal === id && x.data === d));
+    pesos.push({id: novoId(), animal: id, data: d, peso: p}); n++;
+  });
+  if (!n) return aMsg('lAviso', 'Coloque o peso de pelo menos um animal.', true);
+  const doDia = pesos.filter(x => x.data === d && animais.some(a => a.id === x.animal));
+  const media = doDia.reduce((s,x) => s + x.peso, 0) / doDia.length;
+  pesagens = pesagens.filter(x => x.data !== d);
+  pesagens.push({id: novoId(), data: d, peso: Math.round(media * 10) / 10, cabecas: doDia.length, doLote: true});
+  rEscolhido = false;
+  aMsg('lAviso', `Pesagem salva ✓ ${doDia.length} animais, média de ${n1(media)} kg`);
+  desenharAnimais(); desenharGado(); salvar();
+});
+
+function sincLote() {
+  pesagens = pesagens.flatMap(pg => {
+    if (!pg.doLote) return [pg];
+    const doDia = pesos.filter(x => x.data === pg.data && animais.some(a => a.id === x.animal));
+    if (!doDia.length) return [];
+    return [{...pg, peso: Math.round(doDia.reduce((s,x) => s + x.peso, 0) / doDia.length * 10) / 10, cabecas: doDia.length}];
+  });
+}
+function pesoAte(id, data) { let r = null; for (const p of pesosDe(id)) { if (p.data <= data) r = p; } return r; }
+function rateio(de, ate) {
+  // ate == null: período aberto até hoje
+  const fim = ate || hojeISO(), c = consumo(de || '0000-00-00', ate), diasP = Math.max(diasEntre(de || fim, fim), 1);
+  const linhas = [];
+  for (const a of ordAnimais()) {
+    const ps = pesosDe(a.id); if (!ps.length) continue;
+    let ini = de ? pesoAte(a.id, de) : null;
+    if (!ini) ini = ps.find(p => (!de || p.data >= de) && p.data <= fim) || null;
+    if (!ini) continue;
+    const fimP = ate ? (ps.find(p => p.data === ate) || null) : null;
+    const presentes = de ? Math.max(diasEntre(ini.data > de ? ini.data : de, fim), 0) : diasP;
+    const pesoBase = fimP ? (ini.peso + fimP.peso) / 2 : (ultimoPeso(a.id) || ini).peso;
+    const base = pesoBase * (de ? presentes / diasP : 1);
+    const ganho = fimP && fimP.data > ini.data ? fimP.peso - ini.peso : null;
+    linhas.push({a, ini, fimP, base, ganho});
+  }
+  const soma = linhas.reduce((s,l) => s + l.base, 0);
+  for (const l of linhas) { l.parte = soma ? l.base / soma : 0; l.custo = c.custo * l.parte; l.porKg = l.ganho > 0 ? l.custo / l.ganho : null; }
+  return {linhas, custo: c.custo, kgT: c.kgT};
+}
+function rateioTotal() {
+  const ps = ordP(), acc = new Map(); let custo = 0, kgT = 0;
+  for (let i = 1; i < ps.length; i++) {
+    const r = rateio(ps[i-1].data, ps[i].data); custo += r.custo; kgT += r.kgT;
+    for (const l of r.linhas) {
+      const x = acc.get(l.a.id) || {a: l.a, ini: l.ini, fimP: null, custo: 0, ganho: 0, temGanho: false};
+      x.custo += l.custo; if (l.ganho != null) { x.ganho += l.ganho; x.temGanho = true; } if (l.fimP) x.fimP = l.fimP; acc.set(l.a.id, x);
+    }
+  }
+  const linhas = [...acc.values()].map(x => ({...x, ganho: x.temGanho ? x.ganho : null, parte: custo ? x.custo / custo : 0, porKg: x.temGanho && x.ganho > 0 ? x.custo / x.ganho : null}));
+  return {linhas, custo, kgT};
+}
+function periodoEscolhido() {
+  const ps = ordP(), v = $('rPer').value;
+  if (v === 'aberto' || !v) return {de: ps.length ? ps[ps.length-1].data : null, ate: null};
+  if (v === 'inicio') return {de: ps[0].data, ate: ps[ps.length-1].data, total: true};
+  const [de, ate] = v.split('|'); return {de, ate};
+}
+function desenharRateio() {
+  const {de, ate, total} = periodoEscolhido(), r = total ? rateioTotal() : rateio(de, ate);
+  if (!r.linhas.length) { $('rateio').innerHTML = '<p class="dica">Adicione os animais com o peso para aparecer o rateio.</p>'; return; }
+  const comKg = r.linhas.filter(l => l.porKg != null).sort((a,b) => a.porKg - b.porKg);
+  const melhor = comKg.length >= 2 ? comKg[0].a.id : null, pior = comKg.length >= 2 ? comKg[comKg.length-1].a.id : null;
+  $('rateio').innerHTML = `<p class="dica" style="margin:0 0 6px">Ração no período: <b class="num">${n0(r.kgT)} kg = ${real(r.custo)}</b>${ate ? '' : ' (até hoje)'}</p><ul class="rat">${r.linhas.map(l => `<li><span><b>${esc(nomeBr(l.a.brinco))}</b>${l.a.id===melhor?'<span class="tag bom">melhor</span>':''}${l.a.id===pior?'<span class="tag mau">pior</span>':''}<small class="num">${l.fimP ? `${n1(l.ini.peso)} → ${n1(l.fimP.peso)} kg (${l.ganho >= 0 ? '+' : ''}${n1(l.ganho ?? 0)} kg)` : `${n1(l.base && l.ini ? (ultimoPeso(l.a.id)||l.ini).peso : 0)} kg`} · ${dec(l.parte*100,1)}% do custo</small></span><span class="dir">${real(l.custo)}<small>${l.porKg != null ? real(l.porKg) + ' por kg ganho' : (ate ? 'não ganhou peso' : 'até agora')}</small></span></li>`).join('')}</ul>`;
+}
+let rEscolhido = false;
+$('rPer').addEventListener('change', () => { rEscolhido = true; desenharRateio(); });
+$('rCopiar').addEventListener('click', async () => {
+  const {de, ate, total} = periodoEscolhido(), r = total ? rateioTotal() : rateio(de, ate);
+  const t = ['*Rateio da ração* ' + (ate ? `${br(de)} a ${br(ate)}` : (de ? `desde ${br(de)}` : 'até hoje')), `Ração: ${n0(r.kgT)} kg = ${real(r.custo)}`, ''];
+  r.linhas.forEach(l => t.push(`${nomeBr(l.a.brinco)}: ${real(l.custo)}` + (l.porKg != null ? ` (${real(l.porKg)} por kg ganho, +${n1(l.ganho)} kg)` : '')));
+  try { await navigator.clipboard.writeText(t.join('\n')); aMsg('rAviso', 'Copiado ✓ Agora é só colar no WhatsApp.'); }
+  catch(e) { $('txt').value = t.join('\n'); mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
+});
+
+function desenharAnimais() {
+  const lista = ordAnimais();
+  // resumo do lote
+  const ult = lista.map(a => ultimoPeso(a.id)).filter(Boolean);
+  if (lista.length) {
+    const tot = ult.reduce((s,p) => s + p.peso, 0);
+    $('loteDica').textContent = 'Pelo último peso de cada animal.';
+    $('loteRes').innerHTML = `<div><span>Cabeças</span><b>${lista.length}</b></div><div><span>Peso médio</span><b>${n0(ult.length ? tot/ult.length : 0)} kg</b></div><div><span>Peso total</span><b>${n0(tot)} kg</b></div><div><span>Em arrobas</span><b>${n1(tot/15)} @</b></div>`;
+  } else { $('loteDica').textContent = 'Ainda não tem animais.'; $('loteRes').innerHTML = ''; }
+  // pesar o lote
+  const dia = $('lData').value;
+  $('lLista').innerHTML = lista.length ? lista.map(a => { const u = ultimoPeso(a.id), hoje = pesosDe(a.id).find(p => p.data === dia);
+    return `<div class="pl"><span><b>${esc(nomeBr(a.brinco))}</b><small>${u ? `último: ${n1(u.peso)} kg em ${brCurta(u.data)}` : 'sem peso'}</small></span><input class="inp" data-an="${esc(a.id)}" inputmode="decimal" autocomplete="off" placeholder="kg" value="${hoje ? esc(n1(hoje.peso)) : ''}" aria-label="Peso do ${esc(nomeBr(a.brinco))}"></div>`; }).join('')
+    : '<p class="dica">Adicione os animais primeiro.</p>';
+  // períodos do rateio
+  const atual = $('rPer').value, ps = ordP(), opts = [`<option value="aberto">${ps.length ? 'Desde a última pesagem (' + br(ps[ps.length-1].data) + ')' : 'Até hoje'}</option>`];
+  if (ps.length >= 3) opts.push('<option value="inicio">Desde o início (' + br(ps[0].data) + ' a ' + br(ps[ps.length-1].data) + ')</option>');
+  for (let i = ps.length - 1; i >= 1; i--) opts.push(`<option value="${ps[i-1].data}|${ps[i].data}">${br(ps[i-1].data)} a ${br(ps[i].data)}</option>`);
+  $('rPer').innerHTML = opts.join('');
+  if (rEscolhido && [...$('rPer').options].some(o => o.value === atual)) $('rPer').value = atual; else $('rPer').value = ps.length >= 2 ? ps[ps.length-2].data + '|' + ps[ps.length-1].data : 'aberto';
+  desenharRateio();
+  // cards
+  $('lAnimais').innerHTML = lista.length ? lista.map(a => { const ps = pesosDe(a.id), p0 = ps[0], u = ps[ps.length-1];
+    const dias = p0 && u ? diasEntre(p0.data, u.data) : 0, g = p0 && u ? u.peso - p0.peso : 0;
+    return `<article class="box animal"><h3>${esc(nomeBr(a.brinco))}</h3><table class="per" style="width:100%"><tbody>
+      <tr><td>Entrou</td><td class="num">${esc(br(a.entrada))}</td></tr>
+      <tr><td>Último peso</td><td class="num">${u ? n1(u.peso) + ' kg' : '—'}</td></tr>
+      <tr><td>Ganhou desde a entrada</td><td class="num">${n1(g)} kg</td></tr>
+      <tr><td>Ganho por dia</td><td class="num">${dias ? dec(g/dias, 2) + ' kg' : '—'}</td></tr></tbody></table>
+      <details><summary style="font-size:19px">Pesagens (${ps.length})</summary><ul class="reg">${ps.slice().reverse().map(p => `<li><span>${esc(br(p.data))}<small class="num">${n1(p.peso)} kg</small></span><button class="x" data-apagaPeso="${esc(p.id)}" aria-label="Apagar pesagem">×</button></li>`).join('')}</ul></details>
+      <div class="acoes"><button class="btn perigo" data-apagaAnimal="${esc(a.id)}">Tirar animal</button></div></article>`; }).join('')
+    : '<p class="dica">Nenhum animal ainda.</p>';
+}
+$('lData').addEventListener('change', desenharAnimais);
+$('lAnimais').addEventListener('click', e => {
+  const bp = e.target.closest('[data-apagaPeso]');
+  if (bp) { if (bp.dataset.conf) { pesos = pesos.filter(p => p.id !== bp.dataset.apagapeso); sincLote(); desenharAnimais(); desenharGado(); salvar(); } else { bp.dataset.conf = '1'; bp.textContent = 'Apagar?'; bp.style.fontSize = '16px'; setTimeout(() => { if (bp.isConnected) { delete bp.dataset.conf; bp.textContent = '×'; bp.style.fontSize = ''; } }, 4000); } return; }
+  const ba = e.target.closest('[data-apagaAnimal]');
+  if (ba) { if (ba.dataset.conf) { const id = ba.dataset.apagaanimal; animais = animais.filter(a => a.id !== id); pesos = pesos.filter(p => p.animal !== id); sincLote(); desenharAnimais(); desenharGado(); salvar(); } else { ba.dataset.conf = '1'; ba.textContent = 'Toque de novo para tirar'; setTimeout(() => { if (ba.isConnected) { delete ba.dataset.conf; ba.textContent = 'Tirar animal'; } }, 4000); } }
+});
+
+/* ---------- cópia de segurança ---------- */
+let downloads = null;
+let bkPendente = null;
+const bkMsg = (t, ruim) => { const a = $('bkAviso'); a.textContent = t; a.style.color = ruim ? 'var(--red)' : ''; };
+$('bkSalvar').addEventListener('click', async () => {
+  const pacote = {app: 'racoes-do-gado', versao: 1, feitoEm: new Date().toISOString(), dados: {salvoEm: dados.salvoEm, precos, receitas, historico: dados.historico || [], pesagens, tratos, animais, pesos}};
+  const texto = JSON.stringify(pacote, null, 1);
+  const nome = 'Copia racoes ' + new Date().toLocaleDateString('pt-BR').replace(/\//g, '-') + '.json';
+  try {
+    if (downloads) { await downloads.save({filename: nome, data: texto}); bkMsg('Cópia salva ✓'); return; }
+    const arq = new File([texto], nome, {type: 'application/json'});
+    if (navigator.canShare && navigator.canShare({files: [arq]})) { await navigator.share({files: [arq], title: 'Cópia das rações'}); bkMsg('Cópia pronta ✓ Guarde no WhatsApp ou em Arquivos.'); return; }
+    const url = URL.createObjectURL(arq); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    bkMsg('Cópia baixada ✓');
+  } catch(e) {
+    if (e && (e.name === 'AbortError' || e.code === 'declined')) { bkMsg(''); return; }
+    bkMsg('Não deu para fazer o arquivo aqui. Abra a página no Safari ou no computador.', true);
+  }
+});
+$('bkAbrir').addEventListener('click', () => { $('bkArq').value = ''; $('bkArq').click(); });
+$('bkArq').addEventListener('change', async () => {
+  const f = $('bkArq').files[0]; if (!f) return;
+  try {
+    const p = JSON.parse(await f.text()); const d = p && p.dados;
+    if (!p || p.app !== 'racoes-do-gado' || !d || typeof d.precos !== 'object' || !Array.isArray(d.receitas)) throw 0;
+    bkPendente = d;
+    $('bkConfTxt').textContent = `Cópia de ${new Date(p.feitoEm).toLocaleDateString('pt-BR')}: ${d.receitas.length} receitas, ${(d.tratos || []).length} tratos e ${(d.pesagens || []).length} pesagens e ${(d.animais || []).length} animais. O que está agora neste celular será trocado por isso.`;
+    $('bkConf').hidden = false; bkMsg('');
+  } catch(e) { bkPendente = null; $('bkConf').hidden = true; bkMsg('Esse arquivo não é uma cópia das rações.', true); }
+});
+$('bkNao').addEventListener('click', () => { bkPendente = null; $('bkConf').hidden = true; });
+$('bkSim').addEventListener('click', () => {
+  if (!bkPendente) return; const d = bkPendente; bkPendente = null;
+  precos = copia(d.precos); receitas = copia(d.receitas); pesagens = copia(d.pesagens || []); tratos = copia(d.tratos || []); animais = copia(d.animais || []); pesos = copia(d.pesos || []);
+  dados.historico = copia(d.historico || []); editando = null; rascunho = null;
+  $('bkConf').hidden = true; tudo(); desenharHist(); confereSite(); bkMsg('Cópia restaurada ✓'); salvar();
+});
+
 /* ---------- receitas do site ---------- */
 function confereSite() {
   const igual = JSON.stringify(PADRAO.precos) === JSON.stringify(precos) && JSON.stringify(PADRAO.receitas) === JSON.stringify(receitas);
@@ -607,7 +873,7 @@ $('usarSite').addEventListener('click', () => {
 });
 
 /* ---------- atualizar sozinho (site) ---------- */
-const VERSAO = '2026-12-06-8';
+const VERSAO = '2026-12-06-13';
 if (/github\.io$/.test(location.hostname)) {
   fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
     const m = t.match(/const VERSAO = '([^']+)'/);
@@ -617,11 +883,12 @@ if (/github\.io$/.test(location.hostname)) {
   }).catch(() => {});
 }
 
-function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); }
-mostrarAba(location.hash === '#gado' ? 'gado' : 'racoes');
+function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); desenharAnimais(); }
+mostrarAba(location.hash.slice(1));
 tudo(); cabecalho(); desenharHist(); confereSite();
 if (window.claude && claude.use) {
   claude.use('artifact').then(a => { artifact = a; }).catch(() => {});
+  claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
 }
 }
 </script>
