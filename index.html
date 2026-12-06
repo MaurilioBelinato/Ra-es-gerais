@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rações do gado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmo, direto, letra grande, para quem lê de óculos no galpão
+   IDEA: a lousa de preços da loja agropecuária + a ficha de trato
+   PICTURE: o quadro com o preço do quilo de cada ração, números enormes
+   COLOUR and TYPE: verde-pasto escuro, amarelo-milho, fundo palha; Archivo
+   LAYOUT: preços da compra em cima, quadro de rações, depois cada receita */
+:root{color-scheme:light dark;--bg:light-dark(#faf6ec,#14201a);--card:light-dark(#ffffff,#1d2c24);--ink:light-dark(#18291f,#f2efe4);--soft:light-dark(#5b6b60,#b9c2b8);--line:light-dark(#e3dccb,#2e4237);--green:light-dark(#1f5b3a,#7fd3a0);--corn:#f2c230;--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+input,select,button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#fff;padding:26px 0 22px}
+header h1{font-size:clamp(32px,6vw,46px);font-weight:800}
+header p{margin:6px 0 0;font-size:18px;opacity:.9}
+</style>
+<header><div class="wrap">
+  <h1>Rações do gado</h1>
+  <p id="atualizado">Preços do caderno</p>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;padding:24px 0}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:22px}
+.box h2{font-size:28px;margin-bottom:4px}
+.dica{color:var(--soft);margin:0 0 16px;font-size:18px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item label{font-size:21px;font-weight:600}
+.campo{display:flex;align-items:center;gap:6px;font-size:22px;font-weight:600}
+.inp{font-size:24px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:52px}
+.inp:focus{outline:4px solid var(--corn);border-color:var(--green)}
+.campo .inp{width:130px;text-align:right}
+.inp.vazio{border-color:var(--red);background:light-dark(#fff1ef,#3a1e1c)}
+.btn{min-height:56px;padding:0 20px;font-size:21px;font-weight:800;border:0;border-radius:14px;background:var(--corn);color:#1d1a0c;cursor:pointer}
+.btn.claro{background:transparent;border:2px solid var(--green);color:var(--green)}
+.btn.perigo{background:transparent;border:2px solid var(--red);color:var(--red)}
+.btn:focus-visible{outline:4px solid var(--green);outline-offset:3px}
+.novoIng{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:2px dashed var(--line)}
+.novoIng .inp{flex:1 1 180px}
+.quadro{display:grid;gap:12px}
+.racao{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}
+.racao b{font-size:22px}
+.alerta{display:block;font-size:16px;color:var(--red);font-weight:600}
+.preco{font-size:clamp(30px,5vw,40px);font-weight:800;color:var(--green)}
+.preco small{font-size:17px;font-weight:600;color:var(--soft)}
+</style>
+<main class="wrap">
+<div class="grid">
+  <section class="box">
+    <h2>Preços da compra</h2>
+    <p class="dica">Toque no valor e digite o preço do quilo. Depois aperte <b>Salvar</b> lá embaixo.</p>
+    <div id="lista"></div>
+    <div class="novoIng">
+      <input class="inp" id="novoNome" placeholder="Ingrediente novo" autocomplete="off" aria-label="Nome do ingrediente novo">
+      <button class="btn claro" id="addIng">+ Adicionar</button>
+    </div>
+    <p class="alerta" id="avisoIng"></p>
+  </section>
+  <section class="box">
+    <h2>Quanto custa o quilo</h2>
+    <p class="dica">Muda sozinho quando você troca um preço.</p>
+    <div class="quadro" id="quadro"></div>
+  </section>
+</div>
+
+<style>
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.sec{font-size:30px}
+.receitas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;padding-bottom:24px}
+.ficha h3{font-size:25px;margin-bottom:12px}
+.ficha table{width:100%;border-collapse:collapse;font-size:19px}
+.ficha td{padding:8px 0;border-top:1px solid var(--line)}
+.ficha td+td{text-align:right;padding-left:8px}
+.ficha tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.kg{color:var(--soft)}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.acoes .btn{flex:1 1 140px}
+.ficha.edit{border-color:var(--corn);border-width:3px}
+.ficha.edit .nome{width:100%;font-weight:800;margin-bottom:12px}
+.linha{display:grid;grid-template-columns:minmax(0,1fr) 96px 52px;gap:8px;align-items:center;margin-bottom:8px}
+.linha select{width:100%;font-size:19px}
+.linha .q{text-align:right;width:100%}
+.x{min-height:52px;min-width:48px;border:2px solid var(--red);color:var(--red);background:transparent;border-radius:12px;font-size:24px;font-weight:800;cursor:pointer}
+.rot{display:grid;grid-template-columns:minmax(0,1fr) 96px 52px;gap:8px;font-size:16px;color:var(--soft);margin-bottom:4px}
+.rot span:nth-child(2){text-align:right}
+</style>
+<div class="topo">
+  <h2 class="sec">As receitas</h2>
+  <button class="btn" id="novaRec">+ Nova receita</button>
+</div>
+<div class="receitas" id="receitas"></div>
+
+<style>
+.exp{margin-bottom:24px}
+.exp .acoes .btn{flex:1 1 200px}
+#avisoExp{min-height:28px;margin:12px 0 0;font-weight:600;color:var(--green)}
+details{margin:0 0 40px}
+summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:44px}
+.hist{overflow-x:auto}
+.hist table{border-collapse:collapse;font-size:17px;min-width:560px}
+.hist th,.hist td{padding:8px 10px;border-top:1px solid var(--line);text-align:right}
+.hist th:first-child,.hist td:first-child{text-align:left}
+</style>
+<section class="box exp">
+  <h2>Copiar receitas</h2>
+  <p class="dica">Copia todas as receitas com os preços de hoje, para mandar no WhatsApp.</p>
+  <div class="acoes">
+    <button class="btn claro" id="expTxt">Copiar para WhatsApp</button>
+  </div>
+  <p id="avisoExp"></p>
+  <div id="caixaTxt" hidden>
+    <p class="dica"><b>Segure o dedo no texto</b>, escolha <b>Selecionar tudo</b> e depois <b>Copiar</b>. Aí é só colar no WhatsApp.</p>
+    <textarea id="txt" class="inp" readonly rows="12" style="width:100%;font-size:17px;line-height:1.4"></textarea>
+  </div>
+</section>
+
+<details class="box">
+  <summary>Compras anteriores</summary>
+  <div class="hist" id="hist"></div>
+</details>
+</main>
+
+<style>
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:3px solid var(--corn);padding:12px max(4vw,14px);display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;box-shadow:0 -6px 20px rgb(0 0 0/.12)}
+.barra[hidden]{display:none}
+.barra span{font-size:20px;font-weight:700;color:var(--red)}
+.barra span.ok{color:var(--green)}
+.barra .btn{min-width:220px;min-height:62px;font-size:24px}
+</style>
+<div class="barra" id="barra" hidden>
+  <span id="aviso">Você mudou coisas — falta salvar</span>
+  <button class="btn" id="salvar">Salvar</button>
+</div>
+
+<script type="application/json" id="dados">{"salvoEm":null,"precos":{"Milho grão":0.91,"Milho moído":0.91,"Aveia grão":0.9,"Casquinha de soja":1.08,"Núcleo":2.4,"Farelo de soja":2.29,"Mineral":null},"receitas":[{"nome":"Carneiro","itens":[["Milho moído",35],["Casquinha de soja",25],["Aveia grão",20],["Mineral",4],["Farelo de soja",16]]},{"nome":"Milho e núcleo","itens":[["Milho grão",85],["Núcleo",15]]},{"nome":"Boi puro grão","itens":[["Milho grão",55],["Aveia grão",20],["Casquinha de soja",15],["Núcleo",15]]},{"nome":"Aveia na base","itens":[["Aveia grão",550],["Casquinha de soja",300],["Núcleo",150]]},{"nome":"Milho e aveia","itens":[["Milho grão",45],["Aveia grão",25],["Casquinha de soja",15],["Núcleo",15]]}],"historico":[]}</script>
+
+<script>
+{
+const MODELO = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+let dados;
+try { dados = JSON.parse(document.getElementById('dados').textContent); } catch(e) { dados = {precos:{},receitas:[],historico:[]}; }
+try {
+  const l = JSON.parse(localStorage.getItem('racoes-dados') || 'null');
+  if (l && l.salvoEm && (!dados.salvoEm || l.salvoEm > dados.salvoEm)) dados = l;
+} catch(e) {}
+const copia = o => JSON.parse(JSON.stringify(o));
+if (!Array.isArray(dados.receitas)) dados.receitas = JSON.parse(document.getElementById('dados').textContent).receitas || [];
+let precos = copia(dados.precos), receitas = copia(dados.receitas || []);
+let editando = null, rascunho = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dec = (v,n=2) => v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n});
+const real = v => 'R$ ' + dec(v);
+const kg = v => v.toLocaleString('pt-BR') + ' kg';
+const lerNum = s => { s = String(s).trim().replace(/\s|R\$/g,''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g,'').replace(',','.'); const n = parseFloat(s); return isNaN(n) ? null : n; };
+const quando = iso => { const d = new Date(iso); return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); };
+const nomes = () => Object.keys(precos);
+
+function conta(r) {
+  let peso = 0, custo = 0; const faltam = [];
+  const linhas = r.itens.map(([ing,q]) => { const p = precos[ing]; peso += q; if (p == null) faltam.push(ing); else custo += p*q; return {ing,q,p,t:p==null?null:p*q}; });
+  return {linhas, peso, custo, porKg: peso ? custo/peso : 0, faltam};
+}
+
+/* ---------- preços ---------- */
+function desenharPrecos() {
+  $('lista').innerHTML = nomes().map((n,i) => {
+    const usado = receitas.some(r => r.itens.some(it => it[0] === n));
+    return `<div class="item"><label for="p${i}">${esc(n)}</label><span class="campo">R$ <input class="inp${precos[n]==null?' vazio':''}" id="p${i}" data-ing="${esc(n)}" inputmode="decimal" autocomplete="off" value="${precos[n]==null?'':dec(precos[n])}" placeholder="0,00">${usado?'':`<button class="x" data-tirar="${esc(n)}" aria-label="Tirar ${esc(n)}">×</button>`}</span></div>`;
+  }).join('');
+}
+$('lista').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-ing]'); if (!inp) return;
+  const n = inp.dataset.ing; precos[n] = lerNum(inp.value);
+  inp.classList.toggle('vazio', precos[n] == null); pendente(); desenharQuadro(); desenharReceitas();
+});
+$('lista').addEventListener('focusout', e => {
+  const inp = e.target.closest('input[data-ing]'); if (inp && precos[inp.dataset.ing] != null) inp.value = dec(precos[inp.dataset.ing]);
+});
+$('lista').addEventListener('click', e => {
+  const b = e.target.closest('[data-tirar]'); if (!b) return;
+  if (b.dataset.conf) { delete precos[b.dataset.tirar]; pendente(); tudo(); }
+  else { b.dataset.conf = '1'; b.textContent = 'Tirar?'; b.style.fontSize = '16px'; setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = '×'; b.style.fontSize = ''; } }, 4000); }
+});
+$('addIng').addEventListener('click', () => {
+  const n = $('novoNome').value.trim().replace(/\s+/g,' ');
+  const av = $('avisoIng'); av.textContent = '';
+  if (!n) { av.textContent = 'Escreva o nome do ingrediente.'; return; }
+  if (nomes().some(x => x.toLowerCase() === n.toLowerCase())) { av.textContent = 'Esse ingrediente já está na lista.'; return; }
+  precos[n] = null; $('novoNome').value = ''; pendente(); tudo();
+  const ult = $('p' + (nomes().length - 1)); if (ult) ult.focus();
+});
+$('novoNome').addEventListener('keydown', e => { if (e.key === 'Enter') $('addIng').click(); });
+
+/* ---------- quadro ---------- */
+function desenharQuadro() {
+  $('quadro').innerHTML = receitas.length ? receitas.map(r => {
+    const c = conta(r);
+    const al = c.faltam.length ? `<span class="alerta">Falta o preço: ${esc(c.faltam.join(', '))}</span>` : '';
+    return `<div class="racao"><span><b>${esc(r.nome)}</b>${al}</span><span class="preco num">${real(c.porKg)}<small> /kg</small></span></div>`;
+  }).join('') : '<p class="dica">Nenhuma receita ainda.</p>';
+}
+
+/* ---------- receitas ---------- */
+function opcoes(sel) { return nomes().map(n => `<option${n===sel?' selected':''}>${esc(n)}</option>`).join(''); }
+function desenharReceitas() {
+  $('receitas').innerHTML = receitas.map((r,i) => {
+    if (i === editando) {
+      const d = rascunho;
+      return `<article class="box ficha edit" id="f${i}"><label class="kg" for="nome${i}">Nome da receita</label>
+        <input class="inp nome" id="nome${i}" data-nome value="${esc(d.nome)}" autocomplete="off">
+        <div class="rot"><span>Ingrediente</span><span>Quilos</span><span></span></div>
+        ${d.itens.map(([ing,q],j) => `<div class="linha"><select class="inp" data-sel="${j}" aria-label="Ingrediente">${opcoes(ing)}</select><input class="inp q" data-q="${j}" inputmode="decimal" value="${q==null?'':esc(q.toLocaleString('pt-BR'))}" aria-label="Quilos"><button class="x" data-del="${j}" aria-label="Tirar ingrediente">×</button></div>`).join('')}
+        <div class="acoes"><button class="btn claro" data-acao="addLinha">+ Ingrediente</button></div>
+        <p class="alerta" id="erro${i}"></p>
+        <div class="acoes"><button class="btn" data-acao="pronto">Pronto</button><button class="btn claro" data-acao="cancelar">Cancelar</button></div>
+        <div class="acoes"><button class="btn perigo" data-acao="apagar">Apagar receita</button></div></article>`;
+    }
+    const c = conta(r);
+    return `<article class="box ficha" id="f${i}"><h3>${esc(r.nome)}</h3><table>${c.linhas.map(l => `<tr><td>${esc(l.ing)}<br><span class="kg num">${kg(l.q)} × ${l.p==null?'—':real(l.p)}</span></td><td class="num">${l.t==null?'falta':real(l.t)}</td></tr>`).join('')}<tr class="tot"><td>Total da batida <span class="num">(${kg(c.peso)})</span></td><td class="num">${real(c.custo)}</td></tr><tr class="tot"><td>Preço do quilo</td><td class="num">${real(c.porKg)}</td></tr></table>
+      <div class="acoes"><button class="btn claro" data-editar="${i}">Mudar receita</button></div></article>`;
+  }).join('');
+}
+function abrir(i) {
+  editando = i; rascunho = copia(receitas[i]); desenharReceitas();
+  const f = $('f'+i); if (f) f.scrollIntoView({block:'start', behavior:'smooth'});
+}
+$('receitas').addEventListener('input', e => {
+  if (!rascunho) return; const t = e.target;
+  if (t.dataset.nome !== undefined) rascunho.nome = t.value;
+  if (t.dataset.q !== undefined) rascunho.itens[+t.dataset.q][1] = lerNum(t.value);
+});
+$('receitas').addEventListener('change', e => {
+  if (rascunho && e.target.dataset.sel !== undefined) rascunho.itens[+e.target.dataset.sel][0] = e.target.value;
+});
+$('receitas').addEventListener('click', e => {
+  const ed = e.target.closest('[data-editar]');
+  if (ed) { if (editando !== null && receitas[editando] && receitas[editando].novo) receitas.splice(editando, 1); abrir(+ed.dataset.editar); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { rascunho.itens.splice(+del.dataset.del, 1); desenharReceitas(); return; }
+  const b = e.target.closest('[data-acao]'); if (!b) return;
+  const a = b.dataset.acao, i = editando;
+  if (a === 'addLinha') { rascunho.itens.push([nomes()[0] || '', null]); desenharReceitas(); const qs = document.querySelectorAll(`#f${i} .q`); if (qs.length) qs[qs.length-1].focus(); }
+  if (a === 'cancelar') { if (receitas[i].novo) receitas.splice(i,1); editando = null; rascunho = null; tudo(); }
+  if (a === 'pronto') {
+    const erro = $('erro'+i); const nome = rascunho.nome.trim();
+    if (!nome) { erro.textContent = 'Dê um nome para a receita.'; return; }
+    if (!rascunho.itens.length) { erro.textContent = 'Coloque pelo menos um ingrediente.'; return; }
+    if (rascunho.itens.some(it => !(it[1] > 0))) { erro.textContent = 'Preencha os quilos de todos os ingredientes.'; return; }
+    receitas[i] = {nome, itens: rascunho.itens}; editando = null; rascunho = null; pendente(); tudo();
+    const f = $('f'+i); if (f) f.scrollIntoView({block:'start', behavior:'smooth'});
+  }
+  if (a === 'apagar') {
+    if (b.dataset.conf) { receitas.splice(i,1); editando = null; rascunho = null; pendente(); tudo(); }
+    else { b.dataset.conf = '1'; b.textContent = 'Toque de novo para apagar'; setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = 'Apagar receita'; } }, 4000); }
+  }
+});
+$('novaRec').addEventListener('click', () => {
+  if (editando !== null && receitas[editando] && receitas[editando].novo) receitas.splice(editando,1);
+  receitas.push({nome:'', itens:[[nomes()[0] || '', null]], novo:true}); abrir(receitas.length - 1);
+  const n = document.querySelector('[data-nome]'); if (n) n.focus({preventScroll:true});
+});
+
+/* ---------- histórico ---------- */
+function desenharHist() {
+  const h = dados.historico || [];
+  if (!h.length) { $('hist').innerHTML = '<p class="dica">Ainda não tem compras salvas. Quando você mudar preços e salvar, eles aparecem aqui.</p>'; return; }
+  const cols = [...new Set(h.flatMap(c => Object.keys(c.precos)))];
+  $('hist').innerHTML = `<table><tr><th>Data</th>${cols.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${h.map(c=>`<tr><td class="num">${esc(new Date(c.em).toLocaleDateString('pt-BR'))}</td>${cols.map(n=>`<td class="num">${c.precos[n]==null?'—':esc(real(c.precos[n]))}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+
+/* ---------- salvar ---------- */
+let artifact = null;
+function pendente() { $('barra').hidden = false; $('aviso').className = ''; $('aviso').textContent = 'Você mudou coisas — falta salvar'; $('salvar').disabled = false; }
+function cabecalho() { $('atualizado').textContent = dados.salvoEm ? 'Salvo em ' + quando(dados.salvoEm) : 'Preços do caderno'; }
+$('salvar').addEventListener('click', async () => {
+  if (editando !== null) { $('aviso').textContent = 'Aperte "Pronto" na receita antes de salvar'; abrir(editando); return; }
+  $('salvar').disabled = true; $('aviso').className = ''; $('aviso').textContent = 'Salvando...';
+  const agora = new Date().toISOString();
+  const mudouPreco = JSON.stringify(precos) !== JSON.stringify(dados.precos);
+  const hist = mudouPreco ? [{em: agora, precos: copia(precos)}, ...(dados.historico || [])].slice(0, 20) : (dados.historico || []);
+  const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist};
+  try { localStorage.setItem('racoes-dados', JSON.stringify(novo)); } catch(e) {}
+  let msg = 'Salvo neste celular ✓';
+  if (artifact) {
+    const json = JSON.stringify(novo).replace(/</g, '\\u003c');
+    const html = MODELO.replace(/(<script type="application\/json" id="dados">)[\s\S]*?(<\/script>)/, (m,a,b) => a + json + b);
+    try { await artifact.publish(html); msg = 'Salvo ✓'; }
+    catch(e) {
+      const c = e && e.code;
+      if (c === 'not_granted' || c === 'not_writer' || c === 'unavailable' || c === 'capability_disabled' || c === 'capability_removed') { artifact = null; msg = 'Salvo neste celular ✓'; }
+      else if (c === 'conflict') { $('aviso').textContent = 'A página foi atualizada. Confira e salve de novo.'; return; }
+      else { $('aviso').textContent = 'Não consegui salvar. Tente de novo.'; $('salvar').disabled = false; return; }
+    }
+  }
+  dados = novo; cabecalho(); desenharHist();
+  $('aviso').className = 'ok'; $('aviso').textContent = msg;
+  setTimeout(() => { if ($('salvar').disabled) $('barra').hidden = true; }, 2500);
+});
+
+/* ---------- exportar ---------- */
+const hoje = () => new Date().toLocaleDateString('pt-BR');
+const avExp = t => { $('avisoExp').textContent = t; };
+$('expTxt').addEventListener('click', async () => {
+  const t = ['*Receitas de ração* (preços de ' + hoje() + ')', ''];
+  for (const r of receitas) {
+    const c = conta(r);
+    t.push('*' + r.nome + '* - ' + real(c.porKg) + ' o quilo');
+    c.linhas.forEach(l => t.push('• ' + l.ing + ': ' + kg(l.q)));
+    t.push('Total: ' + kg(c.peso) + ' = ' + real(c.custo), '');
+  }
+  const texto = t.join('\n');
+  const ta = $('txt'); ta.value = texto;
+  let ok = false;
+  try { await navigator.clipboard.writeText(texto); ok = true; } catch(e) {}
+  if (!ok) {
+    $('caixaTxt').hidden = false;
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, texto.length); ok = document.execCommand('copy'); } catch(e) {}
+    if (!ok) { avExp(''); ta.scrollIntoView({block:'center', behavior:'smooth'}); return; }
+  }
+  $('caixaTxt').hidden = false;
+  avExp('Copiado ✓ Agora é só colar no WhatsApp. O texto também está aqui embaixo.');
+});
+
+function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); }
+tudo(); cabecalho(); desenharHist();
+if (window.claude && claude.use) {
+  claude.use('artifact').then(a => { artifact = a; }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
