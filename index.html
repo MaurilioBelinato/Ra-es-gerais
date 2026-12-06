@@ -70,6 +70,18 @@ header p{margin:6px 0 0;font-size:18px;opacity:.9}
 <main class="wrap">
 <nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button></nav>
 <div id="aba-racoes">
+<style>
+.aviso-site{margin-top:20px;background:light-dark(#fff6d6,#3a3214);border:3px solid var(--corn);border-radius:18px;padding:18px 20px}
+.aviso-site h2{font-size:24px;margin-bottom:6px}
+.aviso-site p{margin:0 0 12px;font-size:18px}
+.aviso-site .btn{width:100%;min-height:62px;font-size:22px}
+</style>
+<section class="aviso-site" id="avisoSite" hidden>
+  <h2>Tem receitas e preços novos no site</h2>
+  <p id="avisoSiteTxt"></p>
+  <p>Seus tratos, pesagens e compras anteriores continuam. Só as receitas e os preços são trocados pelos do site.</p>
+  <button class="btn" id="usarSite">Usar receitas e preços do site</button>
+</section>
 <div class="grid">
   <section class="box">
     <h2>Preços da compra</h2>
@@ -241,6 +253,7 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 const MODELO = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 let dados;
 try { dados = JSON.parse(document.getElementById('dados').textContent); } catch(e) { dados = {precos:{},receitas:[],historico:[]}; }
+const PADRAO = JSON.parse(JSON.stringify(dados));
 try {
   const l = JSON.parse(localStorage.getItem('racoes-dados') || 'null');
   if (l && l.salvoEm && (!dados.salvoEm || l.salvoEm > dados.salvoEm)) dados = l;
@@ -576,9 +589,37 @@ $('copRes').addEventListener('click', async () => {
   catch(e) { $('txt').value = txt; mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
 });
 
+/* ---------- receitas do site ---------- */
+function confereSite() {
+  const igual = JSON.stringify(PADRAO.precos) === JSON.stringify(precos) && JSON.stringify(PADRAO.receitas) === JSON.stringify(receitas);
+  const ignorado = (() => { try { return localStorage.getItem('racoes-site-ignorado') === JSON.stringify([PADRAO.precos, PADRAO.receitas]); } catch(e) { return false; } })();
+  $('avisoSite').hidden = igual || ignorado || !(PADRAO.receitas || []).length;
+  if (igual) return;
+  const meus = new Set(receitas.map(r => r.nome));
+  const novas = (PADRAO.receitas || []).filter(r => !meus.has(r.nome)).map(r => r.nome);
+  $('avisoSiteTxt').textContent = novas.length ? 'Receitas que você ainda não tem: ' + novas.join(', ') + '.' : 'Algumas receitas ou preços do site estão diferentes dos seus.';
+}
+$('usarSite').addEventListener('click', () => {
+  const b = $('usarSite');
+  if (!b.dataset.conf) { b.dataset.conf = '1'; b.textContent = 'Toque de novo para trocar'; setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = 'Usar receitas e preços do site'; } }, 5000); return; }
+  precos = JSON.parse(JSON.stringify(PADRAO.precos)); receitas = JSON.parse(JSON.stringify(PADRAO.receitas));
+  editando = null; rascunho = null; tudo(); $('avisoSite').hidden = true; salvar();
+});
+
+/* ---------- atualizar sozinho (site) ---------- */
+const VERSAO = '2026-12-06-8';
+if (/github\.io$/.test(location.hostname)) {
+  fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const VERSAO = '([^']+)'/);
+    if (!m || m[1] === VERSAO) return;
+    try { if (sessionStorage.getItem('racoes-ver') === m[1]) return; sessionStorage.setItem('racoes-ver', m[1]); } catch(e) {}
+    location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash);
+  }).catch(() => {});
+}
+
 function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); }
 mostrarAba(location.hash === '#gado' ? 'gado' : 'racoes');
-tudo(); cabecalho(); desenharHist();
+tudo(); cabecalho(); desenharHist(); confereSite();
 if (window.claude && claude.use) {
   claude.use('artifact').then(a => { artifact = a; }).catch(() => {});
 }
