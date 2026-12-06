@@ -122,9 +122,12 @@ header p{margin:6px 0 0;font-size:18px;opacity:.9}
 details{margin:0 0 40px}
 summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:44px}
 .hist{overflow-x:auto}
-.hist table{border-collapse:collapse;font-size:17px;min-width:560px}
-.hist th,.hist td{padding:8px 10px;border-top:1px solid var(--line);text-align:right}
-.hist th:first-child,.hist td:first-child{text-align:left}
+.compra{padding:12px 0;border-top:2px solid var(--line)}
+.compra h3{font-size:21px;margin-bottom:6px}
+.compra ul{list-style:none;margin:0;padding:0}
+.compra li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:18px}
+.compra li.igual{color:var(--soft)}
+.subiu{color:var(--red);font-weight:700}.desceu{color:var(--green);font-weight:700}.novoI{color:var(--green);font-weight:700;font-size:15px}
 </style>
 <section class="box exp">
   <h2>Copiar receitas</h2>
@@ -231,7 +234,7 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
   <button class="btn" id="salvar">Salvar</button>
 </div>
 
-<script type="application/json" id="dados">{"salvoEm":null,"precos":{"Milho grão":0.91,"Milho moído":0.91,"Aveia grão":0.9,"Casquinha de soja":1.08,"Núcleo":2.4,"Farelo de soja":2.29,"Mineral":null},"receitas":[{"nome":"Carneiro","itens":[["Milho moído",35],["Casquinha de soja",25],["Aveia grão",20],["Mineral",4],["Farelo de soja",16]]},{"nome":"Milho e núcleo","itens":[["Milho grão",85],["Núcleo",15]]},{"nome":"Boi puro grão","itens":[["Milho grão",55],["Aveia grão",20],["Casquinha de soja",15],["Núcleo",15]]},{"nome":"Aveia na base","itens":[["Aveia grão",550],["Casquinha de soja",300],["Núcleo",150]]},{"nome":"Milho e aveia","itens":[["Milho grão",45],["Aveia grão",25],["Casquinha de soja",15],["Núcleo",15]]}],"historico":[]}</script>
+<script type="application/json" id="dados">{"salvoEm":null,"precos":{"Milho grão":0.91,"Milho moído":0.92,"Aveia grão":0.9,"Casquinha de soja":1.08,"Núcleo":2.4,"Farelo de soja":2.29,"Mineral":null,"Fosbovi conf plus":6.56},"receitas":[{"nome":"Carneiro","itens":[["Milho moído",35],["Casquinha de soja",25],["Aveia grão",20],["Mineral",4],["Farelo de soja",16]]},{"nome":"Dieta puro grão","itens":[["Milho grão",85],["Núcleo",15]]},{"nome":"Boi puro grão","itens":[["Milho grão",55],["Aveia grão",20],["Casquinha de soja",15],["Núcleo",15]]},{"nome":"Aveia na base","itens":[["Aveia grão",550],["Casquinha de soja",300],["Núcleo",150]]},{"nome":"Milho e aveia no puro grão","itens":[["Milho grão",45],["Aveia grão",25],["Casquinha de soja",15],["Núcleo",15]]},{"nome":"Dieta total","itens":[["Milho grão",45],["Aveia grão",30],["Casquinha de soja",20],["Fosbovi conf plus",5]]}],"historico":[]}</script>
 
 <script>
 {
@@ -363,11 +366,22 @@ $('novaRec').addEventListener('click', () => {
 });
 
 /* ---------- histórico ---------- */
+const diaDe = iso => new Date(iso).toLocaleDateString('pt-BR');
+function umPorDia(h) { const vistos = new Set(); return (h || []).filter(c => { const d = diaDe(c.em); if (vistos.has(d)) return false; vistos.add(d); return true; }); }
 function desenharHist() {
-  const h = dados.historico || [];
+  const h = umPorDia(dados.historico);
   if (!h.length) { $('hist').innerHTML = '<p class="dica">Ainda não tem compras salvas. Quando você mudar preços e salvar, eles aparecem aqui.</p>'; return; }
-  const cols = [...new Set(h.flatMap(c => Object.keys(c.precos)))];
-  $('hist').innerHTML = `<table><tr><th>Data</th>${cols.map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${h.map(c=>`<tr><td class="num">${esc(new Date(c.em).toLocaleDateString('pt-BR'))}</td>${cols.map(n=>`<td class="num">${c.precos[n]==null?'—':esc(real(c.precos[n]))}</td>`).join('')}</tr>`).join('')}</table>`;
+  $('hist').innerHTML = h.map((c, i) => {
+    const ant = h[i+1];
+    const linhas = Object.entries(c.precos).map(([n, v]) => {
+      const a = ant ? ant.precos[n] : undefined;
+      let marca = '', cls = 'igual';
+      if (v != null && a != null && Math.abs(v - a) > 0.0001) { const dif = v - a; cls = dif > 0 ? 'subiu' : 'desceu'; marca = ` <span class="${cls}">${dif > 0 ? '▲' : '▼'} ${real(Math.abs(dif))}</span>`; }
+      else if (ant && a === undefined && v != null) { cls = 'novo'; marca = ' <span class="novoI">novo</span>'; }
+      return `<li class="${cls}"><span>${esc(n)}</span><span class="num">${v == null ? '—' : real(v)}${marca}</span></li>`;
+    }).join('');
+    return `<div class="compra"><h3>${esc(diaDe(c.em))}</h3><ul>${linhas}</ul></div>`;
+  }).join('');
 }
 
 /* ---------- salvar ---------- */
@@ -383,7 +397,8 @@ async function salvar() {
   $('salvar').disabled = true; $('aviso').className = ''; $('aviso').textContent = 'Salvando...';
   const agora = new Date().toISOString();
   const mudouPreco = JSON.stringify(precos) !== JSON.stringify(dados.precos);
-  const hist = mudouPreco ? [{em: agora, precos: copia(precos)}, ...(dados.historico || [])].slice(0, 20) : (dados.historico || []);
+  const antigos = (dados.historico || []).filter(c => diaDe(c.em) !== diaDe(agora));
+  const hist = mudouPreco ? umPorDia([{em: agora, precos: copia(precos)}, ...antigos]).slice(0, 30) : umPorDia(dados.historico || []);
   const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist, pesagens: copia(pesagens), tratos: copia(tratos)};
   try { localStorage.setItem('racoes-dados', JSON.stringify(novo)); } catch(e) {}
   let msg = 'Salvo neste celular ✓';
@@ -451,6 +466,7 @@ const n1 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const ordP = () => pesagens.slice().sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
 $('tData').value = hojeISO(); $('pData').value = hojeISO();
+$('pPeso').addEventListener('input', () => { delete $('pAdd').dataset.conf; });
 
 function opcoesRacao() {
   const atual = $('tRec').value;
@@ -479,6 +495,8 @@ $('pAdd').addEventListener('click', () => {
   if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
   if (!(p > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o peso médio.'; return; }
   if (!(c > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o número de cabeças.'; return; }
+  if (p > 1200 && !$('pAdd').dataset.conf) { av.style.color = 'var(--red)'; av.textContent = `Esse peso parece o total do lote. A média seria ${n1(p/c)} kg por cabeça. Corrija, ou toque de novo em Registrar para salvar assim.`; $('pAdd').dataset.conf = '1'; return; }
+  delete $('pAdd').dataset.conf;
   if (pesagens.some(x => x.data === d)) { av.style.color = 'var(--red)'; av.textContent = 'Já tem pesagem nesse dia. Apague a outra antes.'; return; }
   pesagens.push({id: novoId(), data: d, peso: p, cabecas: Math.round(c)});
   $('pPeso').value = ''; av.textContent = 'Pesagem registrada ✓';
