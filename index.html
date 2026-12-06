@@ -20,6 +20,9 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 input,select,button{font:inherit;color:inherit}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+label{min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -62,14 +65,14 @@ header p{margin:6px 0 0;font-size:18px;opacity:.9}
 .preco small{font-size:17px;font-weight:600;color:var(--soft)}
 </style>
 <style>
-.abas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px 0 0}
+.abas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:18px 0 0}
 .abas button{min-height:64px;font-size:18px;line-height:1.15;padding:4px 6px;font-weight:800;border-radius:14px;border:2px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
-@media(max-width:600px){.abas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.abas{grid-template-columns:repeat(3,minmax(0,1fr))}.abas button{font-size:16px}}
 .abas button.on{background:var(--green);color:light-dark(#fff,#14201a)}
 .abas button:focus-visible{outline:4px solid var(--corn);outline-offset:3px}
 </style>
 <main class="wrap">
-<nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button><button data-aba="animais">Animais</button><button data-aba="relatorios">Relatórios</button></nav>
+<nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button><button data-aba="animais">Animais</button><button data-aba="cv">Compra e venda</button><button data-aba="relatorios">Relatórios</button></nav>
 <div id="aba-racoes">
 <style>
 .aviso-site{margin-top:20px;background:light-dark(#fff6d6,#3a3214);border:3px solid var(--corn);border-radius:18px;padding:18px 20px}
@@ -203,7 +206,7 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 <div class="g2">
   <section class="box">
     <h2>Trato de hoje</h2>
-    <p class="dica">Registre na hora em que tratar.</p>
+    <p class="dica">Registre na hora em que tratar. O trato do dia da pesagem já conta para o mês novo.</p>
     <div class="form">
       <label>Dia<input class="inp" type="date" id="tData"></label>
       <label>Ração<select class="inp" id="tRec"></select></label>
@@ -293,6 +296,32 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 <h2 class="sec" style="margin:8px 0 14px">Animais</h2>
 <div class="receitas" id="lAnimais"></div>
 </div>
+<div id="aba-cv" hidden>
+<style>
+.cvres{list-style:none;margin:0;padding:0}
+.cvres li{padding:12px 0;border-top:1px solid var(--line)}
+.cvres .l1{display:flex;justify-content:space-between;gap:10px;font-size:20px}
+.cvres small{display:block;color:var(--soft);font-size:16px}
+.lucro{color:var(--green);font-weight:800}.prej{color:var(--red);font-weight:800}
+</style>
+<section class="box" style="margin:24px 0">
+  <h2>Compra e venda</h2>
+  <p class="dica">Escolha o animal e preencha o que souber. Nada é obrigatório. Campo em branco fica sem valor.</p>
+  <div class="form">
+    <label>Animal<select class="inp" id="cvAnimal"></select></label>
+    <h3 style="font-size:22px;margin-top:6px">Compra</h3>
+    <label>Dia da compra<input class="inp" type="date" id="cData"></label>
+    <label>Valor pago (R$)<input class="inp" id="cValor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <h3 style="font-size:22px;margin-top:6px">Venda</h3>
+    <label>Dia da venda<input class="inp" type="date" id="vData"></label>
+    <label>Valor recebido (R$)<input class="inp" id="vValor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <label>Peso na venda (kg)<input class="inp" id="vPeso" inputmode="decimal" autocomplete="off" placeholder="opcional"></label>
+    <button class="btn cheio" id="cvSalvar">Salvar compra e venda</button>
+    <p class="msg" id="cvAviso"></p>
+  </div>
+</section>
+<p class="dica">O resultado de cada animal (compra + ração, comparado com a venda) fica na aba <b>Relatórios</b>.</p>
+</div>
 <div id="aba-relatorios" hidden>
 <p class="dica" style="margin:20px 0 0">Tudo o que as outras abas registram aparece aqui.</p>
 <h2 class="sec" style="margin:18px 0 6px">1. Lote por período</h2>
@@ -308,7 +337,10 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 <p class="msg" id="rAviso"></p>
 <section class="box" style="margin-bottom:24px"><div id="rateio"></div></section>
 
-<h2 class="sec" style="margin:18px 0 6px">3. Preços das compras</h2>
+<h2 class="sec" style="margin:18px 0 6px">3. Compra e venda</h2>
+<p class="dica">Por animal: o que pagou na compra, a ração que ele gastou pelo rateio e o que recebeu na venda.</p>
+<section class="box" style="margin-bottom:24px"><div id="cvRel"></div></section>
+<h2 class="sec" style="margin:18px 0 6px">4. Preços das compras</h2>
 <section class="box" style="margin-bottom:40px"><div class="hist" id="hist"></div></section>
 </div>
 </main>
@@ -537,8 +569,8 @@ $('expTxt').addEventListener('click', async () => {
 
 /* ---------- abas ---------- */
 function mostrarAba(a) {
-  if (!['gado','animais','relatorios'].includes(a)) a = 'racoes';
-  for (const n of ['racoes','gado','animais','relatorios']) $('aba-' + n).hidden = a !== n;
+  if (!['gado','animais','cv','relatorios'].includes(a)) a = 'racoes';
+  for (const n of ['racoes','gado','animais','cv','relatorios']) $('aba-' + n).hidden = a !== n;
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
 }
 document.querySelector('.abas').addEventListener('click', e => {
@@ -547,7 +579,8 @@ document.querySelector('.abas').addEventListener('click', e => {
   try { history.replaceState(null, '', b.dataset.aba === 'racoes' ? location.pathname + location.search : '#' + b.dataset.aba); } catch(err) {}
   if (b.dataset.aba === 'gado') desenharGado();
   if (b.dataset.aba === 'animais') desenharAnimais();
-  if (b.dataset.aba === 'relatorios') { desenharGado(); desenharAnimais(); desenharHist(); }
+  if (b.dataset.aba === 'relatorios') { desenharGado(); desenharAnimais(); desenharHist(); desenharResultado(); }
+  if (b.dataset.aba === 'cv') desenharCV();
 });
 
 /* ---------- trato e pesagem ---------- */
@@ -620,9 +653,9 @@ function desenharGado() {
   if (!$('pCab').value && ult) $('pCab').value = ult.cabecas;
   // aberto
   if (ult) {
-    const c = consumo(ult.data, null), dias = Math.max(diasEntre(ult.data, hojeISO()), 0);
+    const c = consumo(ult.data, null), dias = Math.max(diasEntre(ult.data, hojeISO()), 0) + 1;
     $('aDesde').textContent = `Desde ${br(ult.data)}: ${ult.cabecas} cabeças com ${n1(ult.peso)} kg de média.`;
-    $('aberto').innerHTML = `<div><span>Dias</span><b>${dias}</b></div><div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
+    $('aberto').innerHTML = `<div><span>Dias (com hoje)</span><b>${dias}</b></div><div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
     const px = dataDe(ult.data); px.setDate(px.getDate() + 30);
     const faltam = Math.round((px - dataDe(hojeISO())) / 86400000);
     $('prox').textContent = 'Próxima pesagem: ' + px.toLocaleDateString('pt-BR') + (faltam > 0 ? ` (faltam ${faltam} dias)` : faltam === 0 ? ' (hoje)' : ' (já passou)');
@@ -722,23 +755,35 @@ function sincLote() {
 }
 function pesoAte(id, data) { let r = null; for (const p of pesosDe(id)) { if (p.data <= data) r = p; } return r; }
 function rateio(de, ate) {
-  // ate == null: período aberto até hoje
-  const fim = ate || hojeISO(), c = consumo(de || '0000-00-00', ate), diasP = Math.max(diasEntre(de || fim, fim), 1);
+  // cada trato é dividido entre os animais presentes naquele dia, pelo peso de cada um
+  const fim = ate || hojeISO(), c = consumo(de || '0000-00-00', ate);
+  const ts = tratos.filter(t => t.data >= (de || '0000-00-00') && (ate == null || t.data < ate));
+  const custoA = new Map();
+  for (const t of ts) {
+    const pres = [];
+    for (const a of animais) {
+      if (a.entrada > t.data) continue;
+      if (vendido(a) && a.venda.data <= t.data) continue;
+      const p = pesoAte(a.id, t.data) || pesosDe(a.id)[0]; if (!p) continue;
+      pres.push([a.id, p.peso]);
+    }
+    const soma = pres.reduce((s, x) => s + x[1], 0); if (!soma) continue;
+    for (const [id, w] of pres) custoA.set(id, (custoA.get(id) || 0) + t.kg * t.custoKg * w / soma);
+  }
   const linhas = [];
   for (const a of ordAnimais()) {
     const ps = pesosDe(a.id); if (!ps.length) continue;
+    const vend = vendido(a) ? a.venda.data : null;
+    if (vend && !custoA.get(a.id)) continue;
+    const saiu = vend && vend < fim, fimA = saiu ? vend : fim;
     let ini = de ? pesoAte(a.id, de) : null;
-    if (!ini) ini = ps.find(p => (!de || p.data >= de) && p.data <= fim) || null;
-    if (!ini) continue;
-    const fimP = ate ? (ps.find(p => p.data === ate) || null) : null;
-    const presentes = de ? Math.max(diasEntre(ini.data > de ? ini.data : de, fim), 0) : diasP;
-    const pesoBase = fimP ? (ini.peso + fimP.peso) / 2 : (ultimoPeso(a.id) || ini).peso;
-    const base = pesoBase * (de ? presentes / diasP : 1);
+    if (!ini) ini = ps.find(p => (!de || p.data >= de) && p.data <= fimA) || null;
+    if (!ini && !custoA.get(a.id)) continue;
+    const fimP = ate && ini ? (ps.find(p => p.data === (saiu ? vend : ate)) || null) : null;
     const ganho = fimP && fimP.data > ini.data ? fimP.peso - ini.peso : null;
-    linhas.push({a, ini, fimP, base, ganho});
+    linhas.push({a, ini: ini || ps[0], fimP, ganho, custo: custoA.get(a.id) || 0});
   }
-  const soma = linhas.reduce((s,l) => s + l.base, 0);
-  for (const l of linhas) { l.parte = soma ? l.base / soma : 0; l.custo = c.custo * l.parte; l.porKg = l.ganho > 0 ? l.custo / l.ganho : null; }
+  for (const l of linhas) { l.parte = c.custo ? l.custo / c.custo : 0; l.porKg = l.ganho > 0 ? l.custo / l.ganho : null; }
   return {linhas, custo: c.custo, kgT: c.kgT};
 }
 function rateioTotal() {
@@ -764,7 +809,7 @@ function desenharRateio() {
   if (!r.linhas.length) { $('rateio').innerHTML = '<p class="dica">Adicione os animais com o peso para aparecer o rateio.</p>'; return; }
   const comKg = r.linhas.filter(l => l.porKg != null).sort((a,b) => a.porKg - b.porKg);
   const melhor = comKg.length >= 2 ? comKg[0].a.id : null, pior = comKg.length >= 2 ? comKg[comKg.length-1].a.id : null;
-  $('rateio').innerHTML = `<p class="dica" style="margin:0 0 6px">Ração no período: <b class="num">${n0(r.kgT)} kg = ${real(r.custo)}</b>${ate ? '' : ' (até hoje)'}</p><ul class="rat">${r.linhas.map(l => `<li><span><b>${esc(nomeBr(l.a.brinco))}</b>${l.a.id===melhor?'<span class="tag bom">melhor</span>':''}${l.a.id===pior?'<span class="tag mau">pior</span>':''}<small class="num">${l.fimP ? `${n1(l.ini.peso)} → ${n1(l.fimP.peso)} kg (${l.ganho >= 0 ? '+' : ''}${n1(l.ganho ?? 0)} kg)` : `${n1(l.base && l.ini ? (ultimoPeso(l.a.id)||l.ini).peso : 0)} kg`} · ${dec(l.parte*100,1)}% do custo</small></span><span class="dir">${real(l.custo)}<small>${l.porKg != null ? real(l.porKg) + ' por kg ganho' : (ate ? 'não ganhou peso' : 'até agora')}</small></span></li>`).join('')}</ul>`;
+  $('rateio').innerHTML = `<p class="dica" style="margin:0 0 6px">Ração no período: <b class="num">${n0(r.kgT)} kg = ${real(r.custo)}</b>${ate ? '' : ' (até hoje)'}</p><ul class="rat">${r.linhas.map(l => `<li><span><b>${esc(nomeBr(l.a.brinco))}</b>${l.a.id===melhor?'<span class="tag bom">melhor</span>':''}${l.a.id===pior?'<span class="tag mau">pior</span>':''}<small class="num">${l.fimP ? `${n1(l.ini.peso)} → ${n1(l.fimP.peso)} kg (${l.ganho >= 0 ? '+' : ''}${n1(l.ganho ?? 0)} kg)` : `${n1((ultimoPeso(l.a.id) || l.ini).peso)} kg`} · ${dec(l.parte*100,1)}% do custo</small></span><span class="dir">${real(l.custo)}<small>${l.porKg != null ? real(l.porKg) + ' por kg ganho' : (ate ? 'não ganhou peso' : 'até agora')}</small></span></li>`).join('')}</ul>`;
 }
 let rEscolhido = false;
 $('rPer').addEventListener('change', () => { rEscolhido = true; desenharRateio(); });
@@ -777,7 +822,7 @@ $('rCopiar').addEventListener('click', async () => {
 });
 
 function desenharAnimais() {
-  const lista = ordAnimais();
+  const lista = ativos();
   // resumo do lote
   const ult = lista.map(a => ultimoPeso(a.id)).filter(Boolean);
   if (lista.length) {
@@ -798,10 +843,11 @@ function desenharAnimais() {
   if (rEscolhido && [...$('rPer').options].some(o => o.value === atual)) $('rPer').value = atual; else $('rPer').value = ps.length >= 2 ? ps[ps.length-2].data + '|' + ps[ps.length-1].data : 'aberto';
   desenharRateio();
   // cards
-  $('lAnimais').innerHTML = lista.length ? lista.map(a => { const ps = pesosDe(a.id), p0 = ps[0], u = ps[ps.length-1];
+  const todos = ordAnimais();
+  $('lAnimais').innerHTML = todos.length ? todos.map(a => { const ps = pesosDe(a.id), p0 = ps[0], u = ps[ps.length-1];
     const dias = p0 && u ? diasEntre(p0.data, u.data) : 0, g = p0 && u ? u.peso - p0.peso : 0;
     return `<article class="box animal"><h3>${esc(nomeBr(a.brinco))}</h3><table class="per" style="width:100%"><tbody>
-      <tr><td>Entrou</td><td class="num">${esc(br(a.entrada))}</td></tr>
+      <tr><td>Entrou</td><td class="num">${esc(br(a.entrada))}</td></tr>${a.compra ? `<tr><td>Compra</td><td class="num">${real(a.compra.valor)}</td></tr>` : ''}${vendido(a) ? `<tr><td>Vendido</td><td class="num">${esc(br(a.venda.data))}${a.venda.valor != null ? ' · ' + real(a.venda.valor) : ''}</td></tr>` : ''}
       <tr><td>Último peso</td><td class="num">${u ? n1(u.peso) + ' kg' : '—'}</td></tr>
       <tr><td>Ganhou desde a entrada</td><td class="num">${n1(g)} kg</td></tr>
       <tr><td>Ganho por dia</td><td class="num">${dias ? dec(g/dias, 2) + ' kg' : '—'}</td></tr></tbody></table>
@@ -816,6 +862,56 @@ $('lAnimais').addEventListener('click', e => {
   const ba = e.target.closest('[data-apagaAnimal]');
   if (ba) { if (ba.dataset.conf) { const id = ba.dataset.apagaanimal; animais = animais.filter(a => a.id !== id); pesos = pesos.filter(p => p.animal !== id); sincLote(); desenharAnimais(); desenharGado(); salvar(); } else { ba.dataset.conf = '1'; ba.textContent = 'Toque de novo para tirar'; setTimeout(() => { if (ba.isConnected) { delete ba.dataset.conf; ba.textContent = 'Tirar animal'; } }, 4000); } }
 });
+
+/* ---------- compra e venda ---------- */
+const vendido = a => !!(a.venda && a.venda.data);
+const ativos = () => ordAnimais().filter(a => !vendido(a));
+function racaoDoAnimal(id) {
+  const ps = ordP(); let tot = 0;
+  for (let i = 1; i < ps.length; i++) { const l = rateio(ps[i-1].data, ps[i].data).linhas.find(x => x.a.id === id); if (l) tot += l.custo; }
+  const ab = rateio(ps.length ? ps[ps.length-1].data : null, null).linhas.find(x => x.a.id === id); if (ab) tot += ab.custo;
+  return tot;
+}
+function preencherCV() {
+  const a = animais.find(x => x.id === $('cvAnimal').value);
+  const c = (a && a.compra) || {}, v = (a && a.venda) || {};
+  $('cData').value = c.data || (a ? a.entrada : ''); $('cValor').value = c.valor != null ? dec(c.valor) : '';
+  $('vData').value = v.data || ''; $('vValor').value = v.valor != null ? dec(v.valor) : ''; $('vPeso').value = v.peso != null ? n1(v.peso) : '';
+}
+function desenharCV() {
+  const atual = $('cvAnimal').value, lista = ordAnimais();
+  $('cvAnimal').innerHTML = lista.length ? lista.map(a => `<option value="${esc(a.id)}">${esc(nomeBr(a.brinco))}${vendido(a) ? ' (vendido)' : ''}</option>`).join('') : '<option value="">Nenhum animal</option>';
+  if (lista.some(a => a.id === atual)) $('cvAnimal').value = atual;
+  preencherCV();
+}
+$('cvAnimal').addEventListener('change', () => { preencherCV(); aMsg('cvAviso', ''); });
+$('cvSalvar').addEventListener('click', () => {
+  const a = animais.find(x => x.id === $('cvAnimal').value); if (!a) return aMsg('cvAviso', 'Adicione os animais primeiro na aba Animais.', true);
+  const cv = lerNum($('cValor').value), vv = lerNum($('vValor').value), vp = lerNum($('vPeso').value), cd = $('cData').value, vd = $('vData').value;
+  if ((vv != null || vp != null) && !vd) return aMsg('cvAviso', 'Coloque o dia da venda.', true);
+  if (vd && vd < a.entrada) return aMsg('cvAviso', 'A venda não pode ser antes da entrada.', true);
+  a.compra = cv != null ? {data: cd || a.entrada, valor: cv} : undefined;
+  a.venda = vd ? {data: vd, valor: vv, peso: vp} : undefined;
+  if (!a.compra) delete a.compra; if (!a.venda) delete a.venda;
+  if (vd && vp > 0) { pesos = pesos.filter(x => !(x.animal === a.id && x.data === vd)); pesos.push({id: novoId(), animal: a.id, data: vd, peso: vp}); }
+  aMsg('cvAviso', `${nomeBr(a.brinco)} salvo ✓` + (a.venda ? ' Vendido, saiu do lote.' : ''));
+  desenharCV(); desenharAnimais(); desenharGado(); desenharResultado(); salvar();
+});
+function desenharResultado() {
+  const lista = ordAnimais().filter(a => a.compra || a.venda);
+  if (!lista.length) { $('cvRel').innerHTML = '<p class="dica">Coloque compra ou venda na aba <b>Compra e venda</b> para aparecer aqui.</p>'; return; }
+  let tC = 0, tR = 0, tV = 0, nV = 0, tRes = 0;
+  const itens = lista.map(a => {
+    const comp = a.compra ? a.compra.valor : 0, rac = racaoDoAnimal(a.id), venda = a.venda && a.venda.valor != null ? a.venda.valor : null;
+    tC += comp; tR += rac;
+    let res = '';
+    if (venda != null) { const r = venda - comp - rac; tV += venda; tRes += r; nV++; res = `<span class="${r >= 0 ? 'lucro' : 'prej'}">${r >= 0 ? 'Sobrou ' : 'Faltou '}${real(Math.abs(r))}</span>`; }
+    else res = `<span>Gasto até agora ${real(comp + rac)}</span>`;
+    const pv = a.venda && a.venda.peso, arroba = venda != null && pv ? ` · ${real(venda / (pv / 15))} por @` : '';
+    return `<li><div class="l1"><b>${esc(nomeBr(a.brinco))}</b>${res}</div><small class="num">Compra ${a.compra ? real(comp) : '—'} · Ração ${real(rac)} · Venda ${venda != null ? real(venda) : (vendido(a) ? 'sem valor' : 'ainda no lote')}${arroba}</small></li>`;
+  }).join('');
+  $('cvRel').innerHTML = `<div class="big" style="margin-bottom:12px"><div><span>Compras</span><b>${real(tC)}</b></div><div><span>Ração</span><b>${real(tR)}</b></div><div><span>Vendas (${nV})</span><b>${real(tV)}</b></div><div><span>Resultado dos vendidos</span><b class="${tRes >= 0 ? 'lucro' : 'prej'}">${real(tRes)}</b></div></div><ul class="cvres">${itens}</ul>`;
+}
 
 /* ---------- cópia de segurança ---------- */
 let downloads = null;
@@ -873,7 +969,7 @@ $('usarSite').addEventListener('click', () => {
 });
 
 /* ---------- atualizar sozinho (site) ---------- */
-const VERSAO = '2026-12-06-13';
+const VERSAO = '2026-12-06-17';
 if (/github\.io$/.test(location.hostname)) {
   fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
     const m = t.match(/const VERSAO = '([^']+)'/);
@@ -883,7 +979,7 @@ if (/github\.io$/.test(location.hostname)) {
   }).catch(() => {});
 }
 
-function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); desenharAnimais(); }
+function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); desenharAnimais(); desenharCV(); desenharResultado(); }
 mostrarAba(location.hash.slice(1));
 tudo(); cabecalho(); desenharHist(); confereSite();
 if (window.claude && claude.use) {
