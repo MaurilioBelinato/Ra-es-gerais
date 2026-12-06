@@ -61,7 +61,15 @@ header p{margin:6px 0 0;font-size:18px;opacity:.9}
 .preco{font-size:clamp(30px,5vw,40px);font-weight:800;color:var(--green)}
 .preco small{font-size:17px;font-weight:600;color:var(--soft)}
 </style>
+<style>
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 0 0}
+.abas button{min-height:60px;font-size:21px;font-weight:800;border-radius:14px;border:2px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
+.abas button.on{background:var(--green);color:light-dark(#fff,#14201a)}
+.abas button:focus-visible{outline:4px solid var(--corn);outline-offset:3px}
+</style>
 <main class="wrap">
+<nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button></nav>
+<div id="aba-racoes">
 <div class="grid">
   <section class="box">
     <h2>Preços da compra</h2>
@@ -135,6 +143,80 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
   <summary>Compras anteriores</summary>
   <div class="hist" id="hist"></div>
 </details>
+</div>
+
+<div id="aba-gado" hidden>
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:24px 0}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:12px}
+.form label{font-size:18px;font-weight:600;display:grid;gap:4px}
+.form .inp,.form select{width:100%}
+.lin{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.lin>*{flex:1 1 150px}
+.btn.cheio{width:100%;min-height:64px;font-size:23px}
+.msg{color:var(--green);font-weight:700;min-height:28px;margin:4px 0 0}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big div{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px}
+.big span{display:block;font-size:16px;color:var(--soft)}
+.big b{font-size:clamp(24px,4.5vw,32px);font-variant-numeric:tabular-nums}
+.prox{margin:14px 0 0;font-size:19px;font-weight:700}
+.periodos{display:grid;gap:20px;padding-bottom:24px}
+.per h3{font-size:22px;margin-bottom:10px}
+.destaque{background:var(--green);color:light-dark(#fff,#14201a);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.destaque span{display:block;font-size:17px;opacity:.9}
+.destaque b{font-size:clamp(30px,6vw,42px);font-variant-numeric:tabular-nums}
+.per table{width:100%;border-collapse:collapse;font-size:19px}
+.per td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+.per td+td{text-align:right;padding-left:10px;font-weight:700}
+.reg{list-style:none;margin:0;padding:0}
+.reg li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:18px}
+.reg li small{display:block;color:var(--soft);font-size:16px}
+</style>
+<div class="g2">
+  <section class="box">
+    <h2>Trato de hoje</h2>
+    <p class="dica">Registre na hora em que tratar.</p>
+    <div class="form">
+      <label>Dia<input class="inp" type="date" id="tData"></label>
+      <label>Ração<select class="inp" id="tRec"></select></label>
+      <div class="lin">
+        <label>Quilos<input class="inp" id="tKg" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <button class="btn claro" id="tBat">+1 batida</button>
+      </div>
+      <button class="btn cheio" id="tAdd">Registrar trato</button>
+      <p class="msg" id="tAviso"></p>
+    </div>
+  </section>
+  <section class="box">
+    <h2>Desde a última pesagem</h2>
+    <p class="dica" id="aDesde">Ainda não tem pesagem.</p>
+    <div class="big" id="aberto"></div>
+    <p class="prox" id="prox"></p>
+  </section>
+</div>
+
+<section class="box" style="margin-bottom:24px">
+  <h2>Nova pesagem</h2>
+  <p class="dica">A cada 30 dias. Use o peso médio por cabeça.</p>
+  <div class="form">
+    <label>Dia<input class="inp" type="date" id="pData"></label>
+    <div class="lin">
+      <label>Peso médio (kg)<input class="inp" id="pPeso" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <label>Cabeças<input class="inp" id="pCab" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+    </div>
+    <button class="btn cheio" id="pAdd">Registrar pesagem</button>
+    <p class="msg" id="pAviso"></p>
+  </div>
+</section>
+
+<div class="topo"><h2 class="sec">Resultado por período</h2><button class="btn claro" id="copRes">Copiar resumo</button></div>
+<p class="msg" id="copAviso"></p>
+<div class="periodos" id="periodos"></div>
+
+<details class="box"><summary>Tratos registrados</summary><ul class="reg" id="lTratos"></ul></details>
+<details class="box"><summary>Pesagens registradas</summary><ul class="reg" id="lPesos"></ul></details>
+</div>
 </main>
 
 <style>
@@ -164,6 +246,7 @@ const copia = o => JSON.parse(JSON.stringify(o));
 if (!Array.isArray(dados.receitas)) dados.receitas = JSON.parse(document.getElementById('dados').textContent).receitas || [];
 let precos = copia(dados.precos), receitas = copia(dados.receitas || []);
 let editando = null, rascunho = null;
+let pesagens = copia(dados.pesagens || []), tratos = copia(dados.tratos || []);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -291,13 +374,17 @@ function desenharHist() {
 let artifact = null;
 function pendente() { $('barra').hidden = false; $('aviso').className = ''; $('aviso').textContent = 'Você mudou coisas — falta salvar'; $('salvar').disabled = false; }
 function cabecalho() { $('atualizado').textContent = dados.salvoEm ? 'Salvo em ' + quando(dados.salvoEm) : 'Preços do caderno'; }
-$('salvar').addEventListener('click', async () => {
+$('salvar').addEventListener('click', () => {
   if (editando !== null) { $('aviso').textContent = 'Aperte "Pronto" na receita antes de salvar'; abrir(editando); return; }
+  salvar();
+});
+async function salvar() {
+  $('barra').hidden = false;
   $('salvar').disabled = true; $('aviso').className = ''; $('aviso').textContent = 'Salvando...';
   const agora = new Date().toISOString();
   const mudouPreco = JSON.stringify(precos) !== JSON.stringify(dados.precos);
   const hist = mudouPreco ? [{em: agora, precos: copia(precos)}, ...(dados.historico || [])].slice(0, 20) : (dados.historico || []);
-  const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist};
+  const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist, pesagens: copia(pesagens), tratos: copia(tratos)};
   try { localStorage.setItem('racoes-dados', JSON.stringify(novo)); } catch(e) {}
   let msg = 'Salvo neste celular ✓';
   if (artifact) {
@@ -314,7 +401,7 @@ $('salvar').addEventListener('click', async () => {
   dados = novo; cabecalho(); desenharHist();
   $('aviso').className = 'ok'; $('aviso').textContent = msg;
   setTimeout(() => { if ($('salvar').disabled) $('barra').hidden = true; }, 2500);
-});
+}
 
 /* ---------- exportar ---------- */
 const hoje = () => new Date().toLocaleDateString('pt-BR');
@@ -340,7 +427,139 @@ $('expTxt').addEventListener('click', async () => {
   avExp('Copiado ✓ Agora é só colar no WhatsApp. O texto também está aqui embaixo.');
 });
 
-function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); }
+/* ---------- abas ---------- */
+function mostrarAba(a) {
+  if (a !== 'gado') a = 'racoes';
+  $('aba-racoes').hidden = a !== 'racoes'; $('aba-gado').hidden = a !== 'gado';
+  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+}
+document.querySelector('.abas').addEventListener('click', e => {
+  const b = e.target.closest('[data-aba]'); if (!b) return;
+  mostrarAba(b.dataset.aba);
+  try { history.replaceState(null, '', b.dataset.aba === 'gado' ? '#gado' : location.pathname + location.search); } catch(err) {}
+  if (b.dataset.aba === 'gado') desenharGado();
+});
+
+/* ---------- trato e pesagem ---------- */
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const dataDe = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const diasEntre = (a,b) => Math.round((dataDe(b) - dataDe(a)) / 86400000);
+const br = s => dataDe(s).toLocaleDateString('pt-BR');
+const brCurta = s => dataDe(s).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+const n0 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:0});
+const n1 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const ordP = () => pesagens.slice().sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
+$('tData').value = hojeISO(); $('pData').value = hojeISO();
+
+function opcoesRacao() {
+  const atual = $('tRec').value;
+  $('tRec').innerHTML = receitas.map(r => `<option${r.nome===atual?' selected':''}>${esc(r.nome)}</option>`).join('');
+  const r = receitas.find(x => x.nome === $('tRec').value);
+  $('tBat').textContent = '+1 batida' + (r ? ` (${kg(conta(r).peso)})` : '');
+}
+$('tRec').addEventListener('change', opcoesRacao);
+$('tBat').addEventListener('click', () => {
+  const r = receitas.find(x => x.nome === $('tRec').value); if (!r) return;
+  $('tKg').value = n1((lerNum($('tKg').value) || 0) + conta(r).peso);
+});
+$('tAdd').addEventListener('click', () => {
+  const av = $('tAviso'); av.style.color = '';
+  const r = receitas.find(x => x.nome === $('tRec').value), q = lerNum($('tKg').value), d = $('tData').value;
+  if (!r) { av.style.color = 'var(--red)'; av.textContent = 'Escolha a ração.'; return; }
+  if (!(q > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque os quilos.'; return; }
+  if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
+  tratos.push({id: novoId(), data: d, receita: r.nome, kg: q, custoKg: conta(r).porKg});
+  $('tKg').value = ''; av.textContent = `Registrado ✓ ${kg(q)} de ${r.nome}`;
+  desenharGado(); salvar();
+});
+$('pAdd').addEventListener('click', () => {
+  const av = $('pAviso'); av.style.color = '';
+  const d = $('pData').value, p = lerNum($('pPeso').value), c = lerNum($('pCab').value);
+  if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
+  if (!(p > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o peso médio.'; return; }
+  if (!(c > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o número de cabeças.'; return; }
+  if (pesagens.some(x => x.data === d)) { av.style.color = 'var(--red)'; av.textContent = 'Já tem pesagem nesse dia. Apague a outra antes.'; return; }
+  pesagens.push({id: novoId(), data: d, peso: p, cabecas: Math.round(c)});
+  $('pPeso').value = ''; av.textContent = 'Pesagem registrada ✓';
+  desenharGado(); salvar();
+});
+
+function consumo(de, ate) { // de <= data < ate
+  const ts = tratos.filter(t => t.data >= de && (ate == null || t.data < ate));
+  const porRec = {}; let kgT = 0, custo = 0;
+  for (const t of ts) { kgT += t.kg; custo += t.kg * t.custoKg; porRec[t.receita] = (porRec[t.receita] || 0) + t.kg; }
+  return {kgT, custo, porRec};
+}
+function periodos() {
+  const ps = ordP(), out = [];
+  for (let i = 1; i < ps.length; i++) {
+    const a = ps[i-1], b = ps[i], dias = diasEntre(a.data, b.data), c = consumo(a.data, b.data);
+    const ganhoCab = b.peso - a.peso, cab = b.cabecas, ganho = ganhoCab * cab;
+    out.push({a, b, dias, ...c, ganhoCab, cab, ganho, gmd: dias ? ganhoCab/dias : 0, porKg: ganho > 0 ? c.custo/ganho : null, conv: ganho > 0 ? c.kgT/ganho : null, cabDia: dias && cab ? c.kgT/cab/dias : 0});
+  }
+  return out.reverse();
+}
+function desenharGado() {
+  opcoesRacao();
+  const ps = ordP(), ult = ps[ps.length-1];
+  if (!$('pCab').value && ult) $('pCab').value = ult.cabecas;
+  // aberto
+  if (ult) {
+    const c = consumo(ult.data, null), dias = Math.max(diasEntre(ult.data, hojeISO()), 0);
+    $('aDesde').textContent = `Desde ${br(ult.data)}: ${ult.cabecas} cabeças com ${n1(ult.peso)} kg de média.`;
+    $('aberto').innerHTML = `<div><span>Dias</span><b>${dias}</b></div><div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
+    const px = dataDe(ult.data); px.setDate(px.getDate() + 30);
+    const faltam = Math.round((px - dataDe(hojeISO())) / 86400000);
+    $('prox').textContent = 'Próxima pesagem: ' + px.toLocaleDateString('pt-BR') + (faltam > 0 ? ` (faltam ${faltam} dias)` : faltam === 0 ? ' (hoje)' : ' (já passou)');
+  } else {
+    const c = consumo('0000-00-00', null);
+    $('aDesde').textContent = 'Faça a primeira pesagem para começar a conta. Até lá, os tratos vão somando:';
+    $('aberto').innerHTML = `<div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div>`;
+    $('prox').textContent = '';
+  }
+  // períodos
+  const per = periodos();
+  $('periodos').innerHTML = per.length ? per.map(p => `<article class="box per"><h3>${br(p.a.data)} a ${br(p.b.data)} · ${p.dias} dias</h3>
+    ${p.porKg != null ? `<div class="destaque"><span>Cada quilo que o gado ganhou custou</span><b>${real(p.porKg)}</b></div>` : `<p class="alerta" style="font-size:19px">O gado não ganhou peso nesse período, então não dá para calcular o custo por quilo ganho.</p>`}
+    <table>
+      <tr><td>Peso médio</td><td class="num">${n1(p.a.peso)} → ${n1(p.b.peso)} kg</td></tr>
+      <tr><td>Ganho por animal</td><td class="num">${n1(p.ganhoCab)} kg</td></tr>
+      <tr><td>Ganho por dia</td><td class="num">${dec(p.gmd, 2)} kg</td></tr>
+      <tr><td>Ganho do lote (${p.cab} cab.)</td><td class="num">${n0(p.ganho)} kg</td></tr>
+      <tr><td>Ração gasta${Object.keys(p.porRec).length ? '<br><span class="kg">' + Object.entries(p.porRec).map(([r,q]) => esc(r) + ': ' + n0(q) + ' kg').join('<br>') + '</span>' : ''}</td><td class="num">${n0(p.kgT)} kg</td></tr>
+      <tr><td>Por cabeça por dia</td><td class="num">${n1(p.cabDia)} kg</td></tr>
+      <tr><td>Custo da ração</td><td class="num">${real(p.custo)}</td></tr>
+      ${p.conv != null ? `<tr><td>Ração para ganhar 1 kg</td><td class="num">${n1(p.conv)} kg</td></tr>` : ''}
+    </table>${p.kgT === 0 ? '<p class="alerta">Nenhum trato registrado nesse período.</p>' : ''}</article>`).join('')
+    : `<p class="dica">${ps.length ? 'Com a próxima pesagem aparece aqui quanto custou cada quilo ganho.' : 'Depois de duas pesagens aparece aqui quanto custou cada quilo ganho.'}</p>`;
+  // listas
+  const ts = tratos.slice().sort((a,b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0).slice(0, 100);
+  $('lTratos').innerHTML = ts.length ? ts.map(t => `<li><span>${esc(br(t.data))} · ${esc(t.receita)}<small class="num">${kg(t.kg)} × ${real(t.custoKg)} = ${real(t.kg*t.custoKg)}</small></span><button class="x" data-apagaT="${esc(t.id)}" aria-label="Apagar trato">×</button></li>`).join('') : '<li>Nenhum trato ainda.</li>';
+  $('lPesos').innerHTML = ps.length ? ps.slice().reverse().map(p => `<li><span>${esc(br(p.data))}<small class="num">${n1(p.peso)} kg de média · ${p.cabecas} cabeças</small></span><button class="x" data-apagaP="${esc(p.id)}" aria-label="Apagar pesagem">×</button></li>`).join('') : '<li>Nenhuma pesagem ainda.</li>';
+}
+function apagarCom(b, fazer) {
+  if (b.dataset.conf) { fazer(); desenharGado(); salvar(); return; }
+  b.dataset.conf = '1'; b.textContent = 'Apagar?'; b.style.fontSize = '16px';
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = '×'; b.style.fontSize = ''; } }, 4000);
+}
+$('lTratos').addEventListener('click', e => { const b = e.target.closest('[data-apagaT]'); if (b) apagarCom(b, () => { tratos = tratos.filter(t => t.id !== b.dataset.apagat); }); });
+$('lPesos').addEventListener('click', e => { const b = e.target.closest('[data-apagaP]'); if (b) apagarCom(b, () => { pesagens = pesagens.filter(p => p.id !== b.dataset.apagap); }); });
+$('copRes').addEventListener('click', async () => {
+  const per = periodos(), t = ['*Resumo do gado*', ''];
+  if (!per.length) t.push('Ainda não tem duas pesagens.');
+  for (const p of per) {
+    t.push(`*${br(p.a.data)} a ${br(p.b.data)}* (${p.dias} dias)`);
+    if (p.porKg != null) t.push('Cada kg ganho custou: ' + real(p.porKg));
+    t.push(`Peso médio: ${n1(p.a.peso)} → ${n1(p.b.peso)} kg`, `Ganho por animal: ${n1(p.ganhoCab)} kg (${dec(p.gmd,2)} kg/dia)`, `Ração gasta: ${n0(p.kgT)} kg = ${real(p.custo)}`, '');
+  }
+  const txt = t.join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copAviso').textContent = 'Copiado ✓ Agora é só colar no WhatsApp.'; }
+  catch(e) { $('txt').value = txt; mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
+});
+
+function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); }
+mostrarAba(location.hash === '#gado' ? 'gado' : 'racoes');
 tudo(); cabecalho(); desenharHist();
 if (window.claude && claude.use) {
   claude.use('artifact').then(a => { artifact = a; }).catch(() => {});
