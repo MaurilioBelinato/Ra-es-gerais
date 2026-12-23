@@ -20,6 +20,9 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 input,select,button{font:inherit;color:inherit}
+small.num,.animal td.num{white-space:normal}
+.racao,.rat li,.cvres .l1{flex-wrap:wrap}
+.rat .dir,.racao .preco{margin-left:auto}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left}
 label{min-width:0}
@@ -29,7 +32,7 @@ label{min-width:0}
 <body>
 
 <style>
-header{background:var(--green);color:#fff;padding:26px 0 22px}
+header{background:#1f5b3a;color:#fff;padding:26px 0 22px}
 header h1{font-size:clamp(32px,6vw,46px);font-weight:800}
 header p{margin:6px 0 0;font-size:18px;opacity:.9}
 </style>
@@ -81,10 +84,10 @@ header p{margin:6px 0 0;font-size:18px;opacity:.9}
 .aviso-site .btn{width:100%;min-height:62px;font-size:22px}
 </style>
 <section class="aviso-site" id="avisoSite" hidden>
-  <h2>Tem receitas e preços novos no site</h2>
+  <h2>Tem receitas novas no site</h2>
   <p id="avisoSiteTxt"></p>
-  <p>Seus tratos, pesagens e compras anteriores continuam. Só as receitas e os preços são trocados pelos do site.</p>
-  <button class="btn" id="usarSite">Usar receitas e preços do site</button>
+  <p>Nada do que você já tem é apagado ou trocado: suas receitas, preços, tratos e pesagens continuam. Só entra o que falta.</p>
+  <button class="btn" id="usarSite">Trazer o que falta do site</button>
 </section>
 <div class="grid">
   <section class="box">
@@ -202,6 +205,12 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 .reg{list-style:none;margin:0;padding:0}
 .reg li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:18px}
 .reg li small{display:block;color:var(--soft);font-size:16px}
+.tipos{width:100%;border-collapse:collapse;font-size:18px;margin:10px 0 4px}
+.tipos caption{text-align:left;font-weight:800;font-size:19px;padding:4px 0}
+.tipos td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
+.tipos td+td{text-align:right;padding-left:10px;font-weight:700;white-space:nowrap}
+.tipos small{display:block;color:var(--soft);font-weight:400;font-size:15px}
+.tipos .sil td:first-child::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:6px}
 </style>
 <div class="g2">
   <section class="box">
@@ -219,12 +228,28 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
     </div>
   </section>
   <section class="box">
-    <h2>Desde a última pesagem</h2>
-    <p class="dica" id="aDesde">Ainda não tem pesagem.</p>
-    <div class="big" id="aberto"></div>
-    <p class="prox" id="prox"></p>
+    <h2>Silagem de hoje</h2>
+    <p class="dica">Registre a silagem separada da ração. Usa as receitas que têm "silagem" no nome.</p>
+    <div class="form">
+      <label>Dia<input class="inp" type="date" id="sData"></label>
+      <label>Silagem<select class="inp" id="sRec"></select></label>
+      <div class="lin">
+        <label>Quilos<input class="inp" id="sKg" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <button class="btn claro" id="sBat">+1 batida</button>
+      </div>
+      <button class="btn cheio" id="sAdd">Registrar silagem</button>
+      <p class="msg" id="sAviso"></p>
+    </div>
   </section>
 </div>
+
+<section class="box" style="margin-bottom:24px">
+  <h2>Desde a última pesagem</h2>
+  <p class="dica" id="aDesde">Ainda não tem pesagem.</p>
+  <div class="big" id="aberto"></div>
+  <div id="abertoRec"></div>
+  <p class="prox" id="prox"></p>
+</section>
 
 <section class="box" style="margin-bottom:24px">
   <h2>Pesagem do lote</h2>
@@ -594,16 +619,39 @@ const n0 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:0});
 const n1 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const ordP = () => pesagens.slice().sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
-$('tData').value = hojeISO(); $('pData').value = hojeISO();
+$('tData').value = hojeISO(); $('pData').value = hojeISO(); $('sData').value = hojeISO();
+const ehSilagem = nome => /silagem/i.test(nome || '');
 $('pPeso').addEventListener('input', () => { delete $('pAdd').dataset.conf; });
 
 function opcoesRacao() {
-  const atual = $('tRec').value;
-  $('tRec').innerHTML = receitas.map(r => `<option${r.nome===atual?' selected':''}>${esc(r.nome)}</option>`).join('');
+  const racoes = receitas.filter(r => !ehSilagem(r.nome)), silagens = receitas.filter(r => ehSilagem(r.nome));
+  const atual = $('tRec').value, atualS = $('sRec').value;
+  $('tRec').innerHTML = (racoes.length ? racoes : receitas).map(r => `<option${r.nome===atual?' selected':''}>${esc(r.nome)}</option>`).join('');
   const r = receitas.find(x => x.nome === $('tRec').value);
   $('tBat').textContent = '+1 batida' + (r ? ` (${kg(conta(r).peso)})` : '');
+  $('sRec').innerHTML = silagens.length ? silagens.map(r => `<option${r.nome===atualS?' selected':''}>${esc(r.nome)}</option>`).join('') : '<option value="">Nenhuma receita de silagem</option>';
+  const s = receitas.find(x => x.nome === $('sRec').value);
+  $('sBat').textContent = '+1 batida' + (s ? ` (${kg(conta(s).peso)})` : '');
+  $('sAdd').disabled = !silagens.length; $('sBat').disabled = !silagens.length;
+  if (!silagens.length && !$('sAviso').textContent) { $('sAviso').style.color = 'var(--red)'; $('sAviso').textContent = 'Crie uma receita com a palavra "Silagem" no nome, na aba Rações e preços.'; }
+  if (silagens.length && $('sAviso').textContent.startsWith('Crie uma receita')) $('sAviso').textContent = '';
 }
 $('tRec').addEventListener('change', opcoesRacao);
+$('sRec').addEventListener('change', opcoesRacao);
+$('sBat').addEventListener('click', () => {
+  const r = receitas.find(x => x.nome === $('sRec').value); if (!r) return;
+  $('sKg').value = n1((lerNum($('sKg').value) || 0) + conta(r).peso);
+});
+$('sAdd').addEventListener('click', () => {
+  const av = $('sAviso'); av.style.color = '';
+  const r = receitas.find(x => x.nome === $('sRec').value), q = lerNum($('sKg').value), d = $('sData').value;
+  if (!r) { av.style.color = 'var(--red)'; av.textContent = 'Escolha a silagem.'; return; }
+  if (!(q > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque os quilos.'; return; }
+  if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
+  tratos.push({id: novoId(), data: d, receita: r.nome, kg: q, custoKg: conta(r).porKg});
+  $('sKg').value = ''; av.textContent = `Registrado ✓ ${kg(q)} de ${r.nome}`;
+  desenharGado(); salvar();
+});
 $('tBat').addEventListener('click', () => {
   const r = receitas.find(x => x.nome === $('tRec').value); if (!r) return;
   $('tKg').value = n1((lerNum($('tKg').value) || 0) + conta(r).peso);
@@ -635,8 +683,20 @@ $('pAdd').addEventListener('click', () => {
 function consumo(de, ate) { // de <= data < ate
   const ts = tratos.filter(t => t.data >= de && (ate == null || t.data < ate));
   const porRec = {}; let kgT = 0, custo = 0;
-  for (const t of ts) { kgT += t.kg; custo += t.kg * t.custoKg; porRec[t.receita] = (porRec[t.receita] || 0) + t.kg; }
+  for (const t of ts) {
+    kgT += t.kg; custo += t.kg * t.custoKg;
+    const x = porRec[t.receita] || (porRec[t.receita] = {kg: 0, custo: 0});
+    x.kg += t.kg; x.custo += t.kg * t.custoKg;
+  }
   return {kgT, custo, porRec};
+}
+// tabela com o gasto de cada tipo de ração (silagem marcada)
+function tabelaTipos(c, titulo) {
+  const linhas = Object.entries(c.porRec).sort((a, b) => b[1].custo - a[1].custo);
+  if (!linhas.length) return '';
+  const sil = linhas.filter(([n]) => ehSilagem(n)).reduce((s, [, x]) => s + x.custo, 0);
+  return `<table class="tipos"><caption>${titulo}</caption>${linhas.map(([n, x]) => `<tr class="${ehSilagem(n) ? 'sil' : ''}"><td>${esc(n)}<small class="num">${n0(x.kg)} kg · ${dec(c.custo ? x.custo / c.custo * 100 : 0, 0)}% do custo</small></td><td class="num">${real(x.custo)}</td></tr>`).join('')}
+    ${sil > 0 && sil < c.custo ? `<tr><td>Só ração<small>sem a silagem</small></td><td class="num">${real(c.custo - sil)}</td></tr><tr class="sil"><td>Só silagem</td><td class="num">${real(sil)}</td></tr>` : ''}</table>`;
 }
 function periodos() {
   const ps = ordP(), out = [];
@@ -655,14 +715,16 @@ function desenharGado() {
   if (ult) {
     const c = consumo(ult.data, null), dias = Math.max(diasEntre(ult.data, hojeISO()), 0) + 1;
     $('aDesde').textContent = `Desde ${br(ult.data)}: ${ult.cabecas} cabeças com ${n1(ult.peso)} kg de média.`;
-    $('aberto').innerHTML = `<div><span>Dias (com hoje)</span><b>${dias}</b></div><div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
+    $('aberto').innerHTML = `<div><span>Dias (com hoje)</span><b>${dias}</b></div><div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
+    $('abertoRec').innerHTML = tabelaTipos(c, 'Por tipo de ração');
     const px = dataDe(ult.data); px.setDate(px.getDate() + 30);
     const faltam = Math.round((px - dataDe(hojeISO())) / 86400000);
     $('prox').textContent = 'Próxima pesagem: ' + px.toLocaleDateString('pt-BR') + (faltam > 0 ? ` (faltam ${faltam} dias)` : faltam === 0 ? ' (hoje)' : ' (já passou)');
   } else {
     const c = consumo('0000-00-00', null);
     $('aDesde').textContent = 'Faça a primeira pesagem para começar a conta. Até lá, os tratos vão somando:';
-    $('aberto').innerHTML = `<div><span>Ração gasta</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo da ração</span><b>${real(c.custo)}</b></div>`;
+    $('aberto').innerHTML = `<div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div>`;
+    $('abertoRec').innerHTML = tabelaTipos(c, 'Por tipo de ração');
     $('prox').textContent = '';
   }
   $('pStatus').textContent = ult ? `Última pesagem: ${br(ult.data)} · ${ult.cabecas} cabeças · ${n1(ult.peso)} kg de média` + (ult.doLote ? ' (aba Animais)' : ' (só a média)') : 'Nenhuma pesagem ainda.';
@@ -675,11 +737,11 @@ function desenharGado() {
       <tr><td>Ganho por animal</td><td class="num">${n1(p.ganhoCab)} kg</td></tr>
       <tr><td>Ganho por dia</td><td class="num">${dec(p.gmd, 2)} kg</td></tr>
       <tr><td>Ganho do lote (${p.cab} cab.)</td><td class="num">${n0(p.ganho)} kg</td></tr>
-      <tr><td>Ração gasta${Object.keys(p.porRec).length ? '<br><span class="kg">' + Object.entries(p.porRec).map(([r,q]) => esc(r) + ': ' + n0(q) + ' kg').join('<br>') + '</span>' : ''}</td><td class="num">${n0(p.kgT)} kg</td></tr>
+      <tr><td>Trato gasto (ração + silagem)</td><td class="num">${n0(p.kgT)} kg</td></tr>
       <tr><td>Por cabeça por dia</td><td class="num">${n1(p.cabDia)} kg</td></tr>
-      <tr><td>Custo da ração</td><td class="num">${real(p.custo)}</td></tr>
-      ${p.conv != null ? `<tr><td>Ração para ganhar 1 kg</td><td class="num">${n1(p.conv)} kg</td></tr>` : ''}
-    </table>${p.kgT === 0 ? '<p class="alerta">Nenhum trato registrado nesse período.</p>' : ''}</article>`).join('')
+      <tr><td>Custo do trato</td><td class="num">${real(p.custo)}</td></tr>
+      ${p.conv != null ? `<tr><td>Trato para ganhar 1 kg</td><td class="num">${n1(p.conv)} kg</td></tr>` : ''}
+    </table>${tabelaTipos(p, 'Custo por tipo de ração')}${p.kgT === 0 ? '<p class="alerta">Nenhum trato registrado nesse período.</p>' : ''}</article>`).join('')
     : `<p class="dica">${ps.length ? 'Com a próxima pesagem aparece aqui quanto custou cada quilo ganho.' : 'Depois de duas pesagens aparece aqui quanto custou cada quilo ganho.'}</p>`;
   // listas
   const ts = tratos.slice().sort((a,b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0).slice(0, 100);
@@ -699,7 +761,9 @@ $('copRes').addEventListener('click', async () => {
   for (const p of per) {
     t.push(`*${br(p.a.data)} a ${br(p.b.data)}* (${p.dias} dias)`);
     if (p.porKg != null) t.push('Cada kg ganho custou: ' + real(p.porKg));
-    t.push(`Peso médio: ${n1(p.a.peso)} → ${n1(p.b.peso)} kg`, `Ganho por animal: ${n1(p.ganhoCab)} kg (${dec(p.gmd,2)} kg/dia)`, `Ração gasta: ${n0(p.kgT)} kg = ${real(p.custo)}`, '');
+    t.push(`Peso médio: ${n1(p.a.peso)} → ${n1(p.b.peso)} kg`, `Ganho por animal: ${n1(p.ganhoCab)} kg (${dec(p.gmd,2)} kg/dia)`, `Trato gasto: ${n0(p.kgT)} kg = ${real(p.custo)}`);
+    Object.entries(p.porRec).sort((a, b) => b[1].custo - a[1].custo).forEach(([n, x]) => t.push(`• ${n}: ${n0(x.kg)} kg = ${real(x.custo)}`));
+    t.push('');
   }
   const txt = t.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copAviso').textContent = 'Copiado ✓ Agora é só colar no WhatsApp.'; }
@@ -953,23 +1017,28 @@ $('bkSim').addEventListener('click', () => {
 
 /* ---------- receitas do site ---------- */
 function confereSite() {
-  const igual = JSON.stringify(PADRAO.precos) === JSON.stringify(precos) && JSON.stringify(PADRAO.receitas) === JSON.stringify(receitas);
-  const ignorado = (() => { try { return localStorage.getItem('racoes-site-ignorado') === JSON.stringify([PADRAO.precos, PADRAO.receitas]); } catch(e) { return false; } })();
-  $('avisoSite').hidden = igual || ignorado || !(PADRAO.receitas || []).length;
-  if (igual) return;
-  const meus = new Set(receitas.map(r => r.nome));
-  const novas = (PADRAO.receitas || []).filter(r => !meus.has(r.nome)).map(r => r.nome);
-  $('avisoSiteTxt').textContent = novas.length ? 'Receitas que você ainda não tem: ' + novas.join(', ') + '.' : 'Algumas receitas ou preços do site estão diferentes dos seus.';
+  // só avisa quando o site tem receita ou ingrediente que o celular ainda não tem
+  const meus = new Set(receitas.map(r => r.nome.toLowerCase()));
+  const novas = (PADRAO.receitas || []).filter(r => !meus.has(r.nome.toLowerCase()));
+  const ingNovos = Object.keys(PADRAO.precos || {}).filter(n => !(n in precos));
+  $('avisoSite').hidden = !novas.length && !ingNovos.length;
+  if ($('avisoSite').hidden) return;
+  $('avisoSiteTxt').textContent = (novas.length ? 'Receitas que você ainda não tem: ' + novas.map(r => r.nome).join(', ') + '.' : '')
+    + (ingNovos.length ? (novas.length ? ' ' : '') + 'Ingredientes novos: ' + ingNovos.join(', ') + '.' : '');
 }
 $('usarSite').addEventListener('click', () => {
-  const b = $('usarSite');
-  if (!b.dataset.conf) { b.dataset.conf = '1'; b.textContent = 'Toque de novo para trocar'; setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = 'Usar receitas e preços do site'; } }, 5000); return; }
-  precos = JSON.parse(JSON.stringify(PADRAO.precos)); receitas = JSON.parse(JSON.stringify(PADRAO.receitas));
+  // acrescenta o que falta; não apaga nem troca nada do que já existe
+  const meus = new Set(receitas.map(r => r.nome.toLowerCase()));
+  for (const [n, v] of Object.entries(PADRAO.precos || {})) if (!(n in precos)) precos[n] = v;
+  for (const r of PADRAO.receitas || []) if (!meus.has(r.nome.toLowerCase())) {
+    receitas.push(JSON.parse(JSON.stringify(r)));
+    for (const [ing] of r.itens) if (!(ing in precos)) precos[ing] = null;
+  }
   editando = null; rascunho = null; tudo(); $('avisoSite').hidden = true; salvar();
 });
 
 /* ---------- atualizar sozinho (site) ---------- */
-const VERSAO = '2026-12-06-17';
+const VERSAO = '2026-12-23-19';
 if (/github\.io$/.test(location.hostname)) {
   fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
     const m = t.match(/const VERSAO = '([^']+)'/);
