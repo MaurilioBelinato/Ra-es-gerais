@@ -229,14 +229,12 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
   </section>
   <section class="box">
     <h2>Silagem de hoje</h2>
-    <p class="dica">Registre a silagem separada da ração. Usa as receitas que têm "silagem" no nome.</p>
+    <p class="dica">Registre a silagem dada no cocho, separada da ração. Usa o preço do ingrediente.</p>
     <div class="form">
       <label>Dia<input class="inp" type="date" id="sData"></label>
       <label>Silagem<select class="inp" id="sRec"></select></label>
-      <div class="lin">
-        <label>Quilos<input class="inp" id="sKg" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-        <button class="btn claro" id="sBat">+1 batida</button>
-      </div>
+      <p class="kg" id="sPreco" style="margin:-4px 0 0"></p>
+      <label>Quilos<input class="inp" id="sKg" inputmode="decimal" autocomplete="off" placeholder="0"></label>
       <button class="btn cheio" id="sAdd">Registrar silagem</button>
       <p class="msg" id="sAviso"></p>
     </div>
@@ -620,36 +618,36 @@ const n1 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const ordP = () => pesagens.slice().sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
 $('tData').value = hojeISO(); $('pData').value = hojeISO(); $('sData').value = hojeISO();
+// silagem é um ingrediente dado direto no cocho (sem receita)
 const ehSilagem = nome => /silagem/i.test(nome || '');
+const ingSilagem = () => Object.keys(precos).filter(ehSilagem);
 $('pPeso').addEventListener('input', () => { delete $('pAdd').dataset.conf; });
 
 function opcoesRacao() {
-  const racoes = receitas.filter(r => !ehSilagem(r.nome)), silagens = receitas.filter(r => ehSilagem(r.nome));
+  const silagens = ingSilagem();
   const atual = $('tRec').value, atualS = $('sRec').value;
-  $('tRec').innerHTML = (racoes.length ? racoes : receitas).map(r => `<option${r.nome===atual?' selected':''}>${esc(r.nome)}</option>`).join('');
+  $('tRec').innerHTML = receitas.map(r => `<option${r.nome===atual?' selected':''}>${esc(r.nome)}</option>`).join('');
   const r = receitas.find(x => x.nome === $('tRec').value);
   $('tBat').textContent = '+1 batida' + (r ? ` (${kg(conta(r).peso)})` : '');
-  $('sRec').innerHTML = silagens.length ? silagens.map(r => `<option${r.nome===atualS?' selected':''}>${esc(r.nome)}</option>`).join('') : '<option value="">Nenhuma receita de silagem</option>';
-  const s = receitas.find(x => x.nome === $('sRec').value);
-  $('sBat').textContent = '+1 batida' + (s ? ` (${kg(conta(s).peso)})` : '');
-  $('sAdd').disabled = !silagens.length; $('sBat').disabled = !silagens.length;
-  if (!silagens.length && !$('sAviso').textContent) { $('sAviso').style.color = 'var(--red)'; $('sAviso').textContent = 'Crie uma receita com a palavra "Silagem" no nome, na aba Rações e preços.'; }
-  if (silagens.length && $('sAviso').textContent.startsWith('Crie uma receita')) $('sAviso').textContent = '';
+  $('sRec').innerHTML = silagens.length ? silagens.map(n => `<option${n===atualS?' selected':''}>${esc(n)}</option>`).join('') : '<option value="">Sem ingrediente de silagem</option>';
+  const ps = precos[$('sRec').value];
+  $('sPreco').textContent = silagens.length ? (ps != null ? `Preço do quilo: ${real(ps)} (muda em Rações e preços)` : 'Sem preço: coloque o preço da silagem em Rações e preços.') : '';
+  $('sPreco').style.color = silagens.length && ps == null ? 'var(--red)' : '';
+  $('sAdd').disabled = !silagens.length;
+  if (!silagens.length && !$('sAviso').textContent) { $('sAviso').style.color = 'var(--red)'; $('sAviso').textContent = 'Cadastre o ingrediente "Silagem" com o preço, na aba Rações e preços.'; }
+  if (silagens.length && $('sAviso').textContent.startsWith('Cadastre o ingrediente')) $('sAviso').textContent = '';
 }
 $('tRec').addEventListener('change', opcoesRacao);
 $('sRec').addEventListener('change', opcoesRacao);
-$('sBat').addEventListener('click', () => {
-  const r = receitas.find(x => x.nome === $('sRec').value); if (!r) return;
-  $('sKg').value = n1((lerNum($('sKg').value) || 0) + conta(r).peso);
-});
 $('sAdd').addEventListener('click', () => {
   const av = $('sAviso'); av.style.color = '';
-  const r = receitas.find(x => x.nome === $('sRec').value), q = lerNum($('sKg').value), d = $('sData').value;
-  if (!r) { av.style.color = 'var(--red)'; av.textContent = 'Escolha a silagem.'; return; }
+  const n = $('sRec').value, q = lerNum($('sKg').value), d = $('sData').value;
+  if (!n || !(n in precos)) { av.style.color = 'var(--red)'; av.textContent = 'Escolha a silagem.'; return; }
+  if (precos[n] == null) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o preço da silagem em Rações e preços.'; return; }
   if (!(q > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque os quilos.'; return; }
   if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
-  tratos.push({id: novoId(), data: d, receita: r.nome, kg: q, custoKg: conta(r).porKg});
-  $('sKg').value = ''; av.textContent = `Registrado ✓ ${kg(q)} de ${r.nome}`;
+  tratos.push({id: novoId(), data: d, receita: n, kg: q, custoKg: precos[n]});
+  $('sKg').value = ''; av.textContent = `Registrado ✓ ${kg(q)} de ${n} = ${real(q * precos[n])}`;
   desenharGado(); salvar();
 });
 $('tBat').addEventListener('click', () => {
@@ -1038,7 +1036,7 @@ $('usarSite').addEventListener('click', () => {
 });
 
 /* ---------- atualizar sozinho (site) ---------- */
-const VERSAO = '2026-12-23-19';
+const VERSAO = '2026-12-23-21';
 if (/github\.io$/.test(location.hostname)) {
   fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
     const m = t.match(/const VERSAO = '([^']+)'/);
