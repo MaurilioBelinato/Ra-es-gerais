@@ -205,12 +205,32 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 .reg{list-style:none;margin:0;padding:0}
 .reg li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:18px}
 .reg li small{display:block;color:var(--soft);font-size:16px}
-.tipos{width:100%;border-collapse:collapse;font-size:18px;margin:10px 0 4px}
-.tipos caption{text-align:left;font-weight:800;font-size:19px;padding:4px 0}
-.tipos td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
-.tipos td+td{text-align:right;padding-left:10px;font-weight:700;white-space:nowrap}
-.tipos small{display:block;color:var(--soft);font-weight:400;font-size:15px}
-.tipos .sil td:first-child::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:6px}
+.dobra{padding:0;overflow:hidden;margin:0}
+.periodos:has(.dobra){gap:12px}
+.dobra>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;min-height:64px}
+.dobra>summary::-webkit-details-marker{display:none}
+.dobra>summary:focus-visible{outline:4px solid var(--corn);outline-offset:-4px}
+.dtit{flex:1 1 0;min-width:0}.dtit b{display:block;font-size:20px}
+.dtit small,.dval small{display:block;color:var(--soft);font-size:15px;font-weight:400}
+.dval{flex:none;text-align:right}.dval b{display:block;font-size:22px;color:var(--green)}
+.seta{flex:none;width:12px;height:12px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg);margin:0 4px 6px 2px;transition:transform .2s}
+.dobra[open]>summary .seta{transform:rotate(-135deg);margin-bottom:-4px}
+.dobra[open]>summary{border-bottom:1px solid var(--line)}
+.dcorpo{padding:14px 18px 18px}
+.tipos{margin:16px 0 4px}
+.tipos h4{font-size:20px;margin:0 0 10px}
+.grupo{border:2px solid var(--line);border-radius:14px;padding:4px 12px 2px;margin-bottom:12px;background:var(--bg)}
+.grupo.sil{border-color:light-dark(#9fd3b4,#2f6b4a)}
+.gtit{font-size:15px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--soft);padding:8px 0 4px}
+.grupo.sil .gtit{color:var(--green)}
+.gl{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:18px}
+.gtit+.gl{border-top:0}
+.gl span{flex:1 1 0;min-width:0}
+.gl b{flex:none;white-space:nowrap;font-size:19px}
+.gl small{display:block;color:var(--soft);font-size:15px;font-weight:400}
+.gl.sub{border-top:2px solid var(--ink);font-weight:800}
+.gl.total{border:0;border-radius:14px;padding:12px 12px;background:var(--green);color:light-dark(#fff,#14201a);font-weight:800;font-size:20px}
+.gl.total b{font-size:22px}.gl.total small{color:inherit;opacity:.85}
 </style>
 <div class="g2">
   <section class="box">
@@ -348,7 +368,18 @@ summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:
 <div id="aba-relatorios" hidden>
 <p class="dica" style="margin:20px 0 0">Tudo o que as outras abas registram aparece aqui.</p>
 <h2 class="sec" style="margin:18px 0 6px">1. Lote por período</h2>
-<p class="dica">Um cartão para cada intervalo entre pesagens do lote, com o mais novo em cima.</p>
+<p class="dica">Um cartão para cada intervalo entre pesagens do lote, com o mais novo em cima. <b>Toque no período</b> para ver tudo. Pode pesar no intervalo que quiser (15, 20, 30 dias...).</p>
+<section class="box" style="margin:6px 0 18px">
+  <h3 style="font-size:22px;margin-bottom:4px">Escolher as datas</h3>
+  <p class="dica" style="margin:0 0 10px">Veja o gasto de qualquer intervalo, contando os dois dias.</p>
+  <div class="form">
+    <label>De<input class="inp" type="date" id="cDe"></label>
+    <label>Até<input class="inp" type="date" id="cAte"></label>
+    <button class="btn cheio" id="cVer">Ver este período</button>
+    <p class="msg" id="cAviso"></p>
+  </div>
+  <div id="cRes"></div>
+</section>
 <div class="topo"><span></span><button class="btn claro" id="copRes">Copiar resumo</button></div>
 <p class="msg" id="copAviso"></p>
 <div class="periodos" id="periodos"></div>
@@ -617,7 +648,8 @@ const n0 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:0});
 const n1 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const ordP = () => pesagens.slice().sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
-$('tData').value = hojeISO(); $('pData').value = hojeISO(); $('sData').value = hojeISO();
+$('tData').value = hojeISO(); $('pData').value = hojeISO(); $('sData').value = hojeISO(); $('cAte').value = hojeISO();
+{ const d = new Date(); d.setDate(d.getDate() - 14); $('cDe').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 // silagem é um ingrediente dado direto no cocho (sem receita)
 const ehSilagem = nome => /silagem/i.test(nome || '');
 const ingSilagem = () => Object.keys(precos).filter(ehSilagem);
@@ -692,9 +724,15 @@ function consumo(de, ate) { // de <= data < ate
 function tabelaTipos(c, titulo) {
   const linhas = Object.entries(c.porRec).sort((a, b) => b[1].custo - a[1].custo);
   if (!linhas.length) return '';
-  const sil = linhas.filter(([n]) => ehSilagem(n)).reduce((s, [, x]) => s + x.custo, 0);
-  return `<table class="tipos"><caption>${titulo}</caption>${linhas.map(([n, x]) => `<tr class="${ehSilagem(n) ? 'sil' : ''}"><td>${esc(n)}<small class="num">${n0(x.kg)} kg · ${dec(c.custo ? x.custo / c.custo * 100 : 0, 0)}% do custo</small></td><td class="num">${real(x.custo)}</td></tr>`).join('')}
-    ${sil > 0 && sil < c.custo ? `<tr><td>Só ração<small>sem a silagem</small></td><td class="num">${real(c.custo - sil)}</td></tr><tr class="sil"><td>Só silagem</td><td class="num">${real(sil)}</td></tr>` : ''}</table>`;
+  const pct = v => dec(c.custo ? v / c.custo * 100 : 0, 0) + '%';
+  const grupo = (nome, itens, cls) => {
+    if (!itens.length) return '';
+    const kgG = itens.reduce((s, [, x]) => s + x.kg, 0), rG = itens.reduce((s, [, x]) => s + x.custo, 0);
+    return `<div class="grupo ${cls}"><div class="gtit">${nome}</div>${itens.map(([n, x]) => `<div class="gl"><span>${esc(n)}<small class="num">${n0(x.kg)} kg · ${pct(x.custo)} do custo</small></span><b class="num">${real(x.custo)}</b></div>`).join('')}
+      <div class="gl sub"><span>Total da ${nome.toLowerCase()}<small class="num">${n0(kgG)} kg · ${pct(rG)} do custo</small></span><b class="num">${real(rG)}</b></div></div>`;
+  };
+  return `<div class="tipos"><h4>${titulo}</h4>${grupo('Ração', linhas.filter(([n]) => !ehSilagem(n)), 'rac')}${grupo('Silagem', linhas.filter(([n]) => ehSilagem(n)), 'sil')}
+    <div class="gl total"><span>Total do trato<small class="num">${n0(c.kgT)} kg</small></span><b class="num">${real(c.custo)}</b></div></div>`;
 }
 function periodos() {
   const ps = ordP(), out = [];
@@ -705,6 +743,14 @@ function periodos() {
   }
   return out.reverse();
 }
+// próxima pesagem: segue o intervalo das duas últimas pesagens (sem elas, 30 dias)
+function intervaloPesagem() {
+  const ps = ordP(); if (ps.length < 2) return 30;
+  const d = diasEntre(ps[ps.length-2].data, ps[ps.length-1].data); return d > 0 ? d : 30;
+}
+function proximaPesagem(ultData) { const px = dataDe(ultData); px.setDate(px.getDate() + intervaloPesagem()); return px; }
+
+const abertos = new Set();
 function desenharGado() {
   opcoesRacao();
   const ps = ordP(), ult = ps[ps.length-1];
@@ -715,9 +761,9 @@ function desenharGado() {
     $('aDesde').textContent = `Desde ${br(ult.data)}: ${ult.cabecas} cabeças com ${n1(ult.peso)} kg de média.`;
     $('aberto').innerHTML = `<div><span>Dias (com hoje)</span><b>${dias}</b></div><div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
     $('abertoRec').innerHTML = tabelaTipos(c, 'Por tipo de ração');
-    const px = dataDe(ult.data); px.setDate(px.getDate() + 30);
+    const px = proximaPesagem(ult.data);
     const faltam = Math.round((px - dataDe(hojeISO())) / 86400000);
-    $('prox').textContent = 'Próxima pesagem: ' + px.toLocaleDateString('pt-BR') + (faltam > 0 ? ` (faltam ${faltam} dias)` : faltam === 0 ? ' (hoje)' : ' (já passou)');
+    $('prox').textContent = 'Próxima pesagem: ' + px.toLocaleDateString('pt-BR') + (faltam > 0 ? ` (faltam ${faltam} dias)` : faltam === 0 ? ' (hoje)' : ' (já passou)') + ` · a cada ${intervaloPesagem()} dias, igual à última`;
   } else {
     const c = consumo('0000-00-00', null);
     $('aDesde').textContent = 'Faça a primeira pesagem para começar a conta. Até lá, os tratos vão somando:';
@@ -728,7 +774,11 @@ function desenharGado() {
   $('pStatus').textContent = ult ? `Última pesagem: ${br(ult.data)} · ${ult.cabecas} cabeças · ${n1(ult.peso)} kg de média` + (ult.doLote ? ' (aba Animais)' : ' (só a média)') : 'Nenhuma pesagem ainda.';
   // períodos
   const per = periodos();
-  $('periodos').innerHTML = per.length ? per.map(p => `<article class="box per"><h3>${br(p.a.data)} a ${br(p.b.data)} · ${p.dias} dias</h3>
+  $('periodos').innerHTML = per.length ? per.map(p => `<details class="box per dobra" data-per="${p.a.data}|${p.b.data}"${abertos.has(p.a.data + '|' + p.b.data) ? ' open' : ''}>
+    <summary><span class="dtit"><b>${brCurta(p.a.data)} a ${brCurta(p.b.data)}</b><small>${p.a.data.slice(0,4) === p.b.data.slice(0,4) ? p.b.data.slice(0,4) : p.a.data.slice(0,4) + '–' + p.b.data.slice(0,4)} · ${p.dias} dias · ${p.cab} cab.</small></span>
+      <span class="dval">${p.porKg != null ? `<b class="num">${real(p.porKg)}</b><small>por kg ganho</small>` : `<b class="num">${real(p.custo)}</b><small>custo do trato</small>`}</span>
+      <span class="seta" aria-hidden="true"></span></summary>
+    <div class="dcorpo">
     ${p.porKg != null ? `<div class="destaque"><span>Cada quilo que o gado ganhou custou</span><b>${real(p.porKg)}</b></div>` : `<p class="alerta" style="font-size:19px">O gado não ganhou peso nesse período, então não dá para calcular o custo por quilo ganho.</p>`}
     <table>
       <tr><td>Peso médio</td><td class="num">${n1(p.a.peso)} → ${n1(p.b.peso)} kg</td></tr>
@@ -739,7 +789,7 @@ function desenharGado() {
       <tr><td>Por cabeça por dia</td><td class="num">${n1(p.cabDia)} kg</td></tr>
       <tr><td>Custo do trato</td><td class="num">${real(p.custo)}</td></tr>
       ${p.conv != null ? `<tr><td>Trato para ganhar 1 kg</td><td class="num">${n1(p.conv)} kg</td></tr>` : ''}
-    </table>${tabelaTipos(p, 'Custo por tipo de ração')}${p.kgT === 0 ? '<p class="alerta">Nenhum trato registrado nesse período.</p>' : ''}</article>`).join('')
+    </table>${tabelaTipos(p, 'Custo por tipo de ração')}${p.kgT === 0 ? '<p class="alerta">Nenhum trato registrado nesse período.</p>' : ''}</div></details>`).join('')
     : `<p class="dica">${ps.length ? 'Com a próxima pesagem aparece aqui quanto custou cada quilo ganho.' : 'Depois de duas pesagens aparece aqui quanto custou cada quilo ganho.'}</p>`;
   // listas
   const ts = tratos.slice().sort((a,b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0).slice(0, 100);
@@ -753,6 +803,10 @@ function apagarCom(b, fazer) {
 }
 $('lTratos').addEventListener('click', e => { const b = e.target.closest('[data-apagaT]'); if (b) apagarCom(b, () => { tratos = tratos.filter(t => t.id !== b.dataset.apagat); }); });
 $('lPesos').addEventListener('click', e => { const b = e.target.closest('[data-apagaP]'); if (b) apagarCom(b, () => { pesagens = pesagens.filter(p => p.id !== b.dataset.apagap); }); });
+$('periodos').addEventListener('toggle', e => {
+  const d = e.target.closest('details[data-per]'); if (!d) return;
+  if (d.open) abertos.add(d.dataset.per); else abertos.delete(d.dataset.per);
+}, true);
 $('copRes').addEventListener('click', async () => {
   const per = periodos(), t = ['*Resumo do gado*', ''];
   if (!per.length) t.push('Ainda não tem duas pesagens.');
@@ -860,8 +914,35 @@ function rateioTotal() {
   const linhas = [...acc.values()].map(x => ({...x, ganho: x.temGanho ? x.ganho : null, parte: custo ? x.custo / custo : 0, porKg: x.temGanho && x.ganho > 0 ? x.custo / x.ganho : null}));
   return {linhas, custo, kgT};
 }
+let custom = null; // {de, ate} escolhidas no relatório (as duas contam)
+const diaSeguinte = s => { const d = dataDe(s); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function cabecasNoDia(dia) {
+  if (animais.length) return animais.filter(a => a.entrada <= dia && !(vendido(a) && a.venda.data <= dia)).length;
+  const p = ordP().filter(x => x.data <= dia).slice(-1)[0]; return p ? p.cabecas : 0;
+}
+function desenharCustom() {
+  if (!custom) { $('cRes').innerHTML = ''; return; }
+  const {de, ate} = custom, c = consumo(de, diaSeguinte(ate)), dias = diasEntre(de, ate) + 1, cab = cabecasNoDia(ate);
+  const ps = ordP(), pIni = ps.filter(p => p.data <= de).slice(-1)[0], pFim = ps.filter(p => p.data <= ate).slice(-1)[0];
+  const exato = pIni && pFim && pIni.data === de && pFim.data === ate && pFim.data > pIni.data;
+  const ganho = exato ? (pFim.peso - pIni.peso) * pFim.cabecas : null;
+  $('cRes').innerHTML = `<h3 style="font-size:21px;margin:16px 0 8px">${br(de)} a ${br(ate)} · ${dias} dia${dias > 1 ? 's' : ''}</h3>
+    ${exato && ganho > 0 ? `<div class="destaque"><span>Cada quilo que o gado ganhou custou</span><b>${real(c.custo / ganho)}</b></div>` : ''}
+    <div class="big"><div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div>
+      <div><span>Por cabeça por dia</span><b>${cab ? n1(c.kgT / cab / dias) : '0'} kg</b></div><div><span>Cabeças</span><b>${cab}</b></div></div>
+    ${tabelaTipos(c, 'Custo por tipo de ração') || '<p class="alerta">Nenhum trato registrado nessas datas.</p>'}
+    <p class="dica" style="margin-top:8px">${exato ? `Ganho do lote: ${n0(ganho)} kg (${n1(pFim.peso - pIni.peso)} kg por animal).` : 'Para ver o custo do quilo ganho, escolha "De" e "Até" em dias de pesagem.'}</p>`;
+}
+$('cVer').addEventListener('click', () => {
+  const de = $('cDe').value, ate = $('cAte').value, av = $('cAviso'); av.style.color = 'var(--red)';
+  if (!de || !ate) { av.textContent = 'Escolha as duas datas.'; return; }
+  if (de > ate) { av.textContent = 'A data "De" precisa ser antes da data "Até".'; return; }
+  av.textContent = ''; custom = {de, ate}; desenharCustom();
+  rEscolhido = true; desenharAnimais(); $('rPer').value = 'custom'; desenharRateio();
+});
 function periodoEscolhido() {
   const ps = ordP(), v = $('rPer').value;
+  if (v === 'custom' && custom) return {de: custom.de, ate: diaSeguinte(custom.ate), custom: true};
   if (v === 'aberto' || !v) return {de: ps.length ? ps[ps.length-1].data : null, ate: null};
   if (v === 'inicio') return {de: ps[0].data, ate: ps[ps.length-1].data, total: true};
   const [de, ate] = v.split('|'); return {de, ate};
@@ -871,13 +952,14 @@ function desenharRateio() {
   if (!r.linhas.length) { $('rateio').innerHTML = '<p class="dica">Adicione os animais com o peso para aparecer o rateio.</p>'; return; }
   const comKg = r.linhas.filter(l => l.porKg != null).sort((a,b) => a.porKg - b.porKg);
   const melhor = comKg.length >= 2 ? comKg[0].a.id : null, pior = comKg.length >= 2 ? comKg[comKg.length-1].a.id : null;
-  $('rateio').innerHTML = `<p class="dica" style="margin:0 0 6px">Ração no período: <b class="num">${n0(r.kgT)} kg = ${real(r.custo)}</b>${ate ? '' : ' (até hoje)'}</p><ul class="rat">${r.linhas.map(l => `<li><span><b>${esc(nomeBr(l.a.brinco))}</b>${l.a.id===melhor?'<span class="tag bom">melhor</span>':''}${l.a.id===pior?'<span class="tag mau">pior</span>':''}<small class="num">${l.fimP ? `${n1(l.ini.peso)} → ${n1(l.fimP.peso)} kg (${l.ganho >= 0 ? '+' : ''}${n1(l.ganho ?? 0)} kg)` : `${n1((ultimoPeso(l.a.id) || l.ini).peso)} kg`} · ${dec(l.parte*100,1)}% do custo</small></span><span class="dir">${real(l.custo)}<small>${l.porKg != null ? real(l.porKg) + ' por kg ganho' : (ate ? 'não ganhou peso' : 'até agora')}</small></span></li>`).join('')}</ul>`;
+  $('rateio').innerHTML = `<p class="dica" style="margin:0 0 6px">Ração no período: <b class="num">${n0(r.kgT)} kg = ${real(r.custo)}</b>${ate ? '' : ' (até hoje)'}</p><ul class="rat">${r.linhas.map(l => `<li><span><b>${esc(nomeBr(l.a.brinco))}</b>${l.a.id===melhor?'<span class="tag bom">melhor</span>':''}${l.a.id===pior?'<span class="tag mau">pior</span>':''}<small class="num">${l.fimP ? `${n1(l.ini.peso)} → ${n1(l.fimP.peso)} kg (${l.ganho >= 0 ? '+' : ''}${n1(l.ganho ?? 0)} kg)` : `${n1((ultimoPeso(l.a.id) || l.ini).peso)} kg`} · ${dec(l.parte*100,1)}% do custo</small></span><span class="dir">${real(l.custo)}<small>${l.porKg != null ? real(l.porKg) + ' por kg ganho' : (custom && $('rPer').value === 'custom' ? 'no período' : ate ? 'não ganhou peso' : 'até agora')}</small></span></li>`).join('')}</ul>`;
 }
 let rEscolhido = false;
 $('rPer').addEventListener('change', () => { rEscolhido = true; desenharRateio(); });
 $('rCopiar').addEventListener('click', async () => {
   const {de, ate, total} = periodoEscolhido(), r = total ? rateioTotal() : rateio(de, ate);
-  const t = ['*Rateio da ração* ' + (ate ? `${br(de)} a ${br(ate)}` : (de ? `desde ${br(de)}` : 'até hoje')), `Ração: ${n0(r.kgT)} kg = ${real(r.custo)}`, ''];
+  const nome = $('rPer').selectedOptions[0]?.textContent || '';
+  const t = ['*Rateio da ração* ' + nome, `Ração: ${n0(r.kgT)} kg = ${real(r.custo)}`, ''];
   r.linhas.forEach(l => t.push(`${nomeBr(l.a.brinco)}: ${real(l.custo)}` + (l.porKg != null ? ` (${real(l.porKg)} por kg ganho, +${n1(l.ganho)} kg)` : '')));
   try { await navigator.clipboard.writeText(t.join('\n')); aMsg('rAviso', 'Copiado ✓ Agora é só colar no WhatsApp.'); }
   catch(e) { $('txt').value = t.join('\n'); mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
@@ -900,6 +982,7 @@ function desenharAnimais() {
   // períodos do rateio
   const atual = $('rPer').value, ps = ordP(), opts = [`<option value="aberto">${ps.length ? 'Desde a última pesagem (' + br(ps[ps.length-1].data) + ')' : 'Até hoje'}</option>`];
   if (ps.length >= 3) opts.push('<option value="inicio">Desde o início (' + br(ps[0].data) + ' a ' + br(ps[ps.length-1].data) + ')</option>');
+  if (custom) opts.push(`<option value="custom">Datas escolhidas (${br(custom.de)} a ${br(custom.ate)})</option>`);
   for (let i = ps.length - 1; i >= 1; i--) opts.push(`<option value="${ps[i-1].data}|${ps[i].data}">${br(ps[i-1].data)} a ${br(ps[i].data)}</option>`);
   $('rPer').innerHTML = opts.join('');
   if (rEscolhido && [...$('rPer').options].some(o => o.value === atual)) $('rPer').value = atual; else $('rPer').value = ps.length >= 2 ? ps[ps.length-2].data + '|' + ps[ps.length-1].data : 'aberto';
@@ -1036,7 +1119,7 @@ $('usarSite').addEventListener('click', () => {
 });
 
 /* ---------- atualizar sozinho (site) ---------- */
-const VERSAO = '2026-12-23-21';
+const VERSAO = '2026-12-24-25';
 if (/github\.io$/.test(location.hostname)) {
   fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
     const m = t.match(/const VERSAO = '([^']+)'/);
