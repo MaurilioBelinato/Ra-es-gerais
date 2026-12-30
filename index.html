@@ -3,553 +3,1139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Preço das caixas</title>
-<meta name="claude:search" content="Aplicativo de controle de preço para caixas de abelha nos modelos 12x12, 15x15 e 20x20, com ninho, sobreninho e melgueira. A pessoa cadastra materiais, mão de obra, custos do mês e imposto, e vê o preço sugerido e o lucro de cada peça. Tem orçamento para WhatsApp, histórico de preços e cópia de segurança com restauração. Visual amarelo-mel com o desenho isométrico da caixa.">
-<meta name="apple-mobile-web-app-title" content="Caixas">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<title>Rações do gado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* A caixa empilhada é o quadro de preços: cada módulo mostra o próprio valor */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#19130b);--card:light-dark(#fff8e2,#261d11);--ink:light-dark(#2b1a08,#fbf0da);--soft:light-dark(#6d5a43,#cdb995);--line:light-dark(#e6d5ae,#4a3a22);--mel:#ffc22b;--verde:light-dark(#1d6b3c,#86d9a2);--red:light-dark(#b0281a,#ff9a8a)}
+/* VOICE: calmo, direto, letra grande, para quem lê de óculos no galpão
+   IDEA: a lousa de preços da loja agropecuária + a ficha de trato
+   PICTURE: o quadro com o preço do quilo de cada ração, números enormes
+   COLOUR and TYPE: verde-pasto escuro, amarelo-milho, fundo palha; Archivo
+   LAYOUT: preços da compra em cima, quadro de rações, depois cada receita */
+:root{color-scheme:light dark;--bg:light-dark(#faf6ec,#14201a);--card:light-dark(#ffffff,#1d2c24);--ink:light-dark(#18291f,#f2efe4);--soft:light-dark(#5b6b60,#b9c2b8);--line:light-dark(#e3dccb,#2e4237);--green:light-dark(#1f5b3a,#7fd3a0);--corn:#f2c230;--red:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
-h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.1;text-wrap:balance}h2{font-size:27px}h3{font-size:21px}
-.w{max-width:1000px;margin:0 auto;padding-inline:max(4vw,16px)}
-input,select,button,textarea{font:inherit;color:inherit}
-input,select,textarea{width:100%;min-height:52px;font-size:20px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
-button{cursor:pointer;min-height:48px}
-:focus-visible{outline:4px solid light-dark(#2b1a08,#ffc22b);outline-offset:2px}
-label{display:grid;gap:4px;font-weight:500;font-size:17px;align-content:end}
-.b{min-height:56px;padding:6px 18px;border:0;border-radius:12px;background:var(--mel);color:#2b1a08;font-weight:700;font-size:19px}
-.b.c{background:none;border:2px solid var(--ink);color:var(--ink)}
-.b.r{background:none;border:2px solid var(--red);color:var(--red)}
-.x{border:0;background:none;color:var(--red);font-weight:700;padding:0 10px}
-.dica{color:var(--soft);font-size:17px}.falta{color:var(--red);font-weight:500;font-size:17px}.ok{color:var(--verde);font-weight:700}
-.box{background:var(--card);border-radius:16px;padding:20px 18px;margin-top:20px;display:grid;gap:14px}
-.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.ac{display:flex;flex-wrap:wrap;gap:10px}.ac .b{flex:1 1 200px}
-.l{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line)}
-.l b,.n{font-variant-numeric:tabular-nums;white-space:nowrap}.l b{margin-left:auto}
-.l.t{font-weight:800;font-size:21px;border-top:2px solid var(--ink)}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+input,select,button{font:inherit;color:inherit}
+small.num,.animal td.num{white-space:normal}
+.racao,.rat li,.cvres .l1{flex-wrap:wrap}
+.rat .dir,.racao .preco{margin-left:auto}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+label{min-width:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+
 <style>
-header{background:var(--mel);color:#2b1a08;padding:20px 0}
-header .w{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:4px 16px}
-h1{font-size:34px;font-weight:800}#st{font-size:16px;font-weight:500}
-nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);border-top:3px solid var(--mel);display:flex;padding-bottom:env(safe-area-inset-bottom,0px)}
-nav button{flex:1 1 auto;min-height:66px;border:0;background:none;font-weight:700;font-size:clamp(14px,4vw,16px);padding:4px 2px}
-nav button[aria-current=true]{background:var(--mel);color:#2b1a08}
-
+header{background:#1f5b3a;color:#fff;padding:26px 0 22px}
+header h1{font-size:clamp(32px,6vw,46px);font-weight:800}
+header p{margin:6px 0 0;font-size:18px;opacity:.9}
 </style>
-<header><div class="w"><h1>Preço das caixas</h1><span id="st">Nada salvo ainda</span></div></header>
-<nav aria-label="Partes do app"><button data-aba="precos">Preços</button><button data-aba="custos">Custos</button><button data-aba="orcamento">Orçamento</button><button data-aba="copia">Backup</button><button data-aba="ajuda">Ajuda</button></nav>
-<main class="w">
+<header><div class="wrap">
+  <h1>Rações do gado</h1>
+  <p id="atualizado">Preços do caderno</p>
+</div></header>
 
-<section id="a-precos">
 <style>
-.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:20px}
-.mods button{min-height:58px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:800;font-size:21px;padding:2px}
-.mods button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#pilha{margin:14px auto 0;max-width:580px}#pilha svg{display:block;width:100%;height:auto;overflow:visible}
-.mod{cursor:pointer;outline:none}.mod text{fill:var(--ink);font-weight:700}.mod .s{fill:var(--soft);font-weight:500}.mod .v{fill:var(--red)}
-.mod .et{fill:var(--card);stroke:var(--line);stroke-width:1.5}.mod .li{stroke:var(--ink);stroke-width:1.5}
-.mod[aria-pressed=true] .et{fill:var(--mel);stroke:#2b1a08}.mod[aria-pressed=true] text{fill:#2b1a08}
-.mod .co{fill:none;stroke:none}.mod[aria-pressed=true] .co{stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
-.mod:focus-visible .et{stroke:var(--ink);stroke-width:4}.cota{fill:var(--soft);font-size:13px;font-weight:500}
-.tp{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}.tp button{font-size:18px;font-weight:700;min-height:52px}
-#res{margin-top:16px;background:var(--card);border-radius:16px;padding:16px;display:grid;gap:14px}
-.cv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cv div{border-radius:12px;padding:10px 11px;background:var(--bg);border:2px solid var(--line)}.cv .ve{background:var(--mel);border-color:var(--mel);color:#2b1a08}
-.cv span{display:block;font-weight:500;font-size:16px}.cv b{font-size:clamp(20px,6.4vw,38px);font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
-.cv .ve label{font-size:16px}.rs{display:flex!important;align-items:center;gap:6px}.rs i{font-style:normal;font-weight:800;font-size:20px}.rs input{flex:1;min-height:46px;padding:2px 8px;border:2px solid #2b1a08;background:#fff;color:#2b1a08;font-size:22px;font-weight:800}
-.pc{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}.pc button{border:2px solid var(--ink);background:none;border-radius:12px;font-size:20px;font-weight:700;min-height:58px;padding:0}.pc span{position:relative;display:block}.pc input{text-align:center;font-size:27px;font-weight:800;min-height:58px;padding-right:34px}.pc i{position:absolute;right:16px;top:12px;font-style:normal;font-size:23px;font-weight:700}
-.barra{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--line)}
-.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px}
-.it{display:grid;grid-template-columns:minmax(0,1fr) 104px 44px;gap:6px;align-items:center}.it .x{font-size:26px;padding:0}
-summary{font-weight:700;min-height:48px;display:list-item;padding:10px 0;cursor:pointer}
-details>div{display:grid;gap:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;padding:24px 0}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:22px}
+.box h2{font-size:28px;margin-bottom:4px}
+.dica{color:var(--soft);margin:0 0 16px;font-size:18px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.item label{font-size:21px;font-weight:600}
+.campo{display:flex;align-items:center;gap:6px;font-size:22px;font-weight:600}
+.inp{font-size:24px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:52px}
+.inp:focus{outline:4px solid var(--corn);border-color:var(--green)}
+.campo .inp{width:130px;text-align:right}
+.inp.vazio{border-color:var(--red);background:light-dark(#fff1ef,#3a1e1c)}
+.btn{min-height:56px;padding:0 20px;font-size:21px;font-weight:800;border:0;border-radius:14px;background:var(--corn);color:#1d1a0c;cursor:pointer}
+.btn.claro{background:transparent;border:2px solid var(--green);color:var(--green)}
+.btn.perigo{background:transparent;border:2px solid var(--red);color:var(--red)}
+.btn:focus-visible{outline:4px solid var(--green);outline-offset:3px}
+.novoIng{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:2px dashed var(--line)}
+.novoIng .inp{flex:1 1 180px}
+.quadro{display:grid;gap:12px}
+.racao{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-radius:14px;background:var(--bg);border:2px solid var(--line)}
+.racao b{font-size:22px}
+.alerta{display:block;font-size:16px;color:var(--red);font-weight:600}
+.preco{font-size:clamp(30px,5vw,40px);font-weight:800;color:var(--green)}
+.preco small{font-size:17px;font-weight:600;color:var(--soft)}
 </style>
-<div class="mods" id="mods"></div>
-<div class="mods tp" id="tp" role="group" aria-label="Tipo de tampa"></div>
-<div id="res"><h2 id="kTit"></h2><div class="cv"><div><span>Custo</span><b id="kCus"></b></div><div class="ve"><label for="kVen">Valor de venda</label><span class="rs"><i>R$</i><input id="kVen" inputmode="decimal" autocomplete="off"></span></div></div>
-<div><label for="pcV">Porcentagem em cima do custo</label><div class="pc" style="margin-top:6px"><button id="pcMe" aria-label="Diminuir 5 por cento">−5</button><span><input id="pcV" inputmode="decimal" autocomplete="off"><i>%</i></span><button id="pcMa" aria-label="Aumentar 5 por cento">+5</button></div></div>
-<p id="kit"></p></div>
-<div id="pilha"></div>
-<p class="dica" style="text-align:center;margin-top:8px">Toque em uma peça para ver os detalhes. Toque de novo para fechar.</p>
-<div class="box" id="estBox"></div>
-<div class="box" id="peca"></div>
-<div class="ac" style="margin-top:20px"><button class="b" id="copTab">Copiar tabela de preços</button><button class="b c" id="addPeca">+ Outra peça neste modelo</button></div>
-<p class="ok" id="avTab" role="status"></p>
-<div class="box"><h2>Histórico de preços</h2><div id="hist"></div></div>
-</section>
-
-<section id="a-custos" hidden>
-<style>.mat{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--line)}.mat .g3{display:grid;grid-template-columns:1.2fr 1fr .9fr;gap:8px}.mat label{font-size:15px}.mat .p{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}</style>
-<div class="box"><h2>Materiais</h2><p class="dica">Coloque como está na nota: quanto pagou e quanto veio. O app acha o preço de cada unidade.</p><div id="mats"></div><button class="b c" id="addMat">+ Material</button></div>
-<div class="box"><h2>Produção</h2><div class="g2"><label for="c-caixasDia">Caixas completas por dia<input id="c-caixasDia" data-c="caixasDia" inputmode="decimal"></label><label for="c-diasMes">Dias de trabalho no mês<input id="c-diasMes" data-c="diasMes" inputmode="numeric"></label><label for="c-pessoas">Pessoas produzindo<input id="c-pessoas" data-c="pessoas" inputmode="decimal"></label><label for="c-horas">Horas por dia<input id="c-horas" data-c="horas" inputmode="decimal"></label></div><p id="prodTxt"></p></div>
-<div class="box"><h2>Mão de obra</h2><div><label for="c-hora">Valor da hora (R$)<input id="c-hora" data-c="hora" inputmode="decimal"></label></div></div>
-<div class="box"><h2>Ferramentas: energia e desgaste</h2><p class="dica">Coloque os watts da etiqueta e as horas ligada por dia, contando só o tempo cortando ou furando. O desgaste é o preço para comprar outra dividido pelo tempo que ela dura.</p><div id="ferr"></div><button class="b c" id="addFerr">+ Ferramenta</button><label for="c-kwh">Preço do kWh (R$)<input id="c-kwh" data-c="kwh" inputmode="decimal"></label><p id="enTxt"></p></div>
-<div class="box"><h2>Outros custos do mês</h2><p class="dica">Combustível, lixa, manutenção, aluguel. O total, junto com a energia e o desgaste, é dividido pelas peças produzidas no mês.</p><div id="fixos"></div><button class="b c" id="addFixo">+ Custo do mês</button><p id="fixUn"></p></div>
-<div class="box"><h2>Imposto e taxas</h2>
-<label for="c-regime">Como ele vende<select id="c-regime" data-c="regime"><option value="mei">MEI: valor fixo por mês (DAS)</option><option value="simples">Simples Nacional: % da venda</option><option value="outro">Outro: % da venda</option><option value="nenhum">Sem imposto na conta</option></select></label>
-<label for="c-das" id="l-das">DAS do mês (R$)<input id="c-das" data-c="das" inputmode="decimal"></label>
-<label for="c-aliq" id="l-aliq">Imposto sobre a venda (%)<input id="c-aliq" data-c="aliq" inputmode="decimal"></label>
-<p class="dica" id="regTxt"></p><p id="fatTxt"></p>
-<label for="c-cartao">Taxa do cartão ou site de venda (%)<input id="c-cartao" data-c="cartao" inputmode="decimal"></label>
-<p class="dica">O imposto pago na compra do material já está no valor da nota, então não precisa somar de novo. Confirme o enquadramento e a alíquota com um contador.</p></div>
-</section>
-
-<section id="a-orcamento" hidden>
 <style>
-.cx{border:2px solid var(--ink);border-radius:16px;margin-top:20px;overflow:hidden;background:var(--bg)}
-.cx>h3{background:var(--ink);color:var(--bg);padding:13px 16px;font-size:22px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}.cx>h3 span{font-size:18px;font-variant-numeric:tabular-nums}
-.cx>.in{padding:16px;display:grid;gap:14px}
-.q{border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--card);display:grid;gap:10px}.q.on{border-color:var(--verde)}
-.q .no{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-weight:700;font-size:19px}.q .no b{margin-left:auto;white-space:nowrap}
-.q .ct{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:10px}.q input{text-align:center;font-weight:700;font-size:22px}.q button{border:2px solid var(--ink);background:none;border-radius:10px;font-size:28px;font-weight:700;min-height:54px;padding:0}
-.cx details{border:2px solid var(--line);border-radius:12px;padding:2px 12px}.cx details[open]{padding-bottom:12px}
+.abas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:18px 0 0}
+.abas button{min-height:64px;font-size:18px;line-height:1.15;padding:4px 6px;font-weight:800;border-radius:14px;border:2px solid var(--green);background:transparent;color:var(--green);cursor:pointer}
+@media(max-width:700px){.abas{grid-template-columns:repeat(3,minmax(0,1fr))}.abas button{font-size:16px}}
+.abas button.on{background:var(--green);color:light-dark(#fff,#14201a)}
+.abas button:focus-visible{outline:4px solid var(--corn);outline-offset:3px}
 </style>
-<div class="cx"><h3>Cliente</h3><div class="in"><label for="oCli">Nome do cliente<input id="oCli" autocomplete="off"></label></div></div>
-<div id="oIt"></div>
-<div class="cx"><h3>Desconto e frete</h3><div class="in g2"><label for="oDesc">Desconto (%)<input id="oDesc" inputmode="decimal"></label><label for="oFrete">Frete (R$)<input id="oFrete" inputmode="decimal"></label></div></div>
-<style>.ck{display:flex;align-items:center;gap:12px;min-height:52px;font-size:19px;font-weight:700}.ck input{width:28px;height:28px;min-height:0;padding:0;accent-color:#1d6b3c;flex:none}.pg{border:2px solid var(--line);border-radius:12px;padding:4px 12px 12px;background:var(--card);display:grid;gap:10px}.pg.so{padding-bottom:4px}</style>
-<div class="cx"><h3>Pagamento</h3><div class="in">
-<div class="pg"><label class="ck" for="g-pix"><input type="checkbox" id="g-pix" data-g="pix">Pix</label><div class="g2"><label for="g-descPix">Desconto no Pix (%)<input id="g-descPix" data-g="descPix" inputmode="decimal"></label><label for="g-chave">Chave Pix<input id="g-chave" data-g="chave" autocomplete="off"></label></div></div>
-<div class="pg so"><label class="ck" for="g-debito"><input type="checkbox" id="g-debito" data-g="debito">Cartão de débito</label></div>
-<div class="pg"><label class="ck" for="g-credito"><input type="checkbox" id="g-credito" data-g="credito">Cartão de crédito</label><div class="g2"><label for="g-max">Parcelas até<input id="g-max" data-g="max" inputmode="numeric"></label><label for="g-min">Parcela mínima (R$)<input id="g-min" data-g="min" inputmode="decimal"></label></div><p class="dica" id="gTxt"></p></div>
-</div></div>
-<div class="cx"><h3>Recado</h3><div class="in"><label for="g-dias">Orçamento vale por quantos dias<input id="g-dias" data-g="dias" inputmode="numeric"></label><label for="oObs">Prazo de entrega ou outro recado<textarea id="oObs" rows="3" maxlength="400"></textarea></label></div></div>
-<div class="cx"><h3>Resumo</h3><div class="in"><div id="oRes"></div><div class="ac"><button class="b" id="oCop">Copiar para WhatsApp</button><button class="b c" id="oLimpa">Limpar orçamento</button></div><p class="ok" id="avOrc" role="status"></p></div></div>
+<main class="wrap">
+<nav class="abas"><button data-aba="racoes" class="on">Rações e preços</button><button data-aba="gado">Trato e pesagem</button><button data-aba="animais">Animais</button><button data-aba="cv">Compra e venda</button><button data-aba="relatorios">Relatórios</button></nav>
+<div id="aba-racoes">
+<style>
+.aviso-site{margin-top:20px;background:light-dark(#fff6d6,#3a3214);border:3px solid var(--corn);border-radius:18px;padding:18px 20px}
+.aviso-site h2{font-size:24px;margin-bottom:6px}
+.aviso-site p{margin:0 0 12px;font-size:18px}
+.aviso-site .btn{width:100%;min-height:62px;font-size:22px}
+</style>
+<section class="aviso-site" id="avisoSite" hidden>
+  <h2>Tem receitas novas no site</h2>
+  <p id="avisoSiteTxt"></p>
+  <p>Nada do que você já tem é apagado ou trocado: suas receitas, preços, tratos e pesagens continuam. Só entra o que falta.</p>
+  <button class="btn" id="usarSite">Trazer o que falta do site</button>
+</section>
+<div class="grid">
+  <section class="box">
+    <h2>Preços da compra</h2>
+    <p class="dica">Toque no valor e digite o preço do quilo. Depois aperte <b>Salvar</b> lá embaixo.</p>
+    <div id="lista"></div>
+    <div class="novoIng">
+      <input class="inp" id="novoNome" placeholder="Ingrediente novo" autocomplete="off" aria-label="Nome do ingrediente novo">
+      <button class="btn claro" id="addIng">+ Adicionar</button>
+    </div>
+    <p class="alerta" id="avisoIng"></p>
+  </section>
+  <section class="box">
+    <h2>Quanto custa o quilo</h2>
+    <p class="dica">Muda sozinho quando você troca um preço.</p>
+    <div class="quadro" id="quadro"></div>
+  </section>
+</div>
+
+<style>
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.sec{font-size:30px}
+.receitas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;padding-bottom:24px}
+.ficha h3{font-size:25px;margin-bottom:12px}
+.ficha table{width:100%;border-collapse:collapse;font-size:19px}
+.ficha td{padding:8px 0;border-top:1px solid var(--line)}
+.ficha td+td{text-align:right;padding-left:8px}
+.ficha tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+.kg{color:var(--soft)}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.acoes .btn{flex:1 1 140px}
+.ficha.edit{border-color:var(--corn);border-width:3px}
+.ficha.edit .nome{width:100%;font-weight:800;margin-bottom:12px}
+.linha{display:grid;grid-template-columns:minmax(0,1fr) 96px 52px;gap:8px;align-items:center;margin-bottom:8px}
+.linha select{width:100%;font-size:19px}
+.linha .q{text-align:right;width:100%}
+.x{min-height:52px;min-width:48px;border:2px solid var(--red);color:var(--red);background:transparent;border-radius:12px;font-size:24px;font-weight:800;cursor:pointer}
+.rot{display:grid;grid-template-columns:minmax(0,1fr) 96px 52px;gap:8px;font-size:16px;color:var(--soft);margin-bottom:4px}
+.rot span:nth-child(2){text-align:right}
+</style>
+<div class="topo">
+  <h2 class="sec">As receitas</h2>
+  <button class="btn" id="novaRec">+ Nova receita</button>
+</div>
+<div class="receitas" id="receitas"></div>
+
+<style>
+.exp{margin-bottom:24px}
+.exp .acoes .btn{flex:1 1 200px}
+#avisoExp{min-height:28px;margin:12px 0 0;font-weight:600;color:var(--green)}
+details{margin:0 0 40px}
+summary{font-size:22px;font-weight:700;cursor:pointer;padding:14px 0;min-height:44px}
+.hist{overflow-x:auto}
+.compra{padding:12px 0;border-top:2px solid var(--line)}
+.compra h3{font-size:21px;margin-bottom:6px}
+.compra ul{list-style:none;margin:0;padding:0}
+.compra li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:18px}
+.compra li.igual{color:var(--soft)}
+.subiu{color:var(--red);font-weight:700}.desceu{color:var(--green);font-weight:700}.novoI{color:var(--green);font-weight:700;font-size:15px}
+</style>
+<section class="box exp">
+  <h2>Copiar receitas</h2>
+  <p class="dica">Copia todas as receitas com os preços de hoje, para mandar no WhatsApp.</p>
+  <div class="acoes">
+    <button class="btn claro" id="expTxt">Copiar para WhatsApp</button>
+  </div>
+  <p id="avisoExp"></p>
+  <div id="caixaTxt" hidden>
+    <p class="dica"><b>Segure o dedo no texto</b>, escolha <b>Selecionar tudo</b> e depois <b>Copiar</b>. Aí é só colar no WhatsApp.</p>
+    <textarea id="txt" class="inp" readonly rows="12" style="width:100%;font-size:17px;line-height:1.4"></textarea>
+  </div>
 </section>
 
-<section id="a-copia" hidden>
-<div class="box"><h2>Cópia de segurança</h2><p>Guarda tudo num arquivo: materiais, custos, peças, preços e histórico. Mande para o seu WhatsApp ou salve em Arquivos.</p><p class="dica" id="bkUlt"></p><div class="ac"><button class="b" id="bkFaz">Fazer cópia agora</button><button class="b c" id="bkAbre">Restaurar de um arquivo</button></div><input type="file" id="bkArq" accept=".json,application/json,text/plain" hidden aria-label="Arquivo da cópia"><p id="bkAv" role="status"></p>
-<div id="bkConf" hidden><p class="falta" id="bkTxt"></p><div class="ac" style="margin-top:10px"><button class="b r" id="bkSim">Sim, trocar pelos dados da cópia</button><button class="b c" id="bkNao">Cancelar</button></div></div>
-<button class="b c" id="bkVolta" hidden>Desfazer a última restauração</button></div>
-<div class="box"><h2>Cópias automáticas</h2><p class="dica">O app guarda sozinho uma cópia por dia de uso, das últimas 10. Elas servem para voltar atrás num erro. Se perder o celular, o que salva é o arquivo.</p><div id="autos"></div></div>
+<section class="box exp" id="backup">
+  <h2>Cópia de segurança</h2>
+  <p class="dica">Guarda tudo num arquivo: preços, receitas, tratos, pesagens e compras. Mande para o seu WhatsApp ou salve em Arquivos. Se trocar de celular ou perder os dados, é só restaurar.</p>
+  <div class="acoes">
+    <button class="btn" id="bkSalvar">Fazer cópia de segurança</button>
+    <button class="btn claro" id="bkAbrir">Restaurar cópia</button>
+  </div>
+  <input type="file" id="bkArq" accept=".json,application/json,text/plain" hidden>
+  <p class="msg" id="bkAviso"></p>
+  <div id="bkConf" hidden>
+    <p class="alerta" id="bkConfTxt" style="font-size:18px"></p>
+    <div class="acoes"><button class="btn perigo" id="bkSim">Sim, trocar pelos dados da cópia</button><button class="btn claro" id="bkNao">Cancelar</button></div>
+  </div>
 </section>
 
-<section id="a-ajuda" hidden>
-<style>.aj{padding:14px 0;border-top:1px solid var(--line);display:grid;gap:5px}.aj .c{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-weight:700;font-size:20px}.aj .c b{margin-left:auto;white-space:nowrap}.aj p{font-size:17px}.sel{justify-self:start;font-size:15px;font-weight:700;border-radius:8px;padding:2px 10px;background:var(--mel);color:#2b1a08}.sel.i{background:none;box-shadow:inset 0 0 0 2px var(--verde);color:var(--verde)}#a-ajuda ol{margin:0;padding-left:24px;display:grid;gap:8px}</style>
-<div class="mods" id="ajMods"></div>
-<div class="mods tp" id="ajTp" role="group" aria-label="Tipo de tampa"></div>
-<div class="box"><h2 id="ajTit"></h2><p class="dica">As contas usam o que está no app agora. Se mudar um valor, esta explicação muda junto.</p><p><span class="sel i">Informado</span> veio de vocês ou já foi conferido. <span class="sel">Estimativa</span> é um valor de partida, sem pesquisa em loja, para trocar pelo real.</p><div id="ajConta"></div></div>
-<div class="box"><h2>Como acertar o custo</h2><ol><li><b>Tempo:</b> cronometre 10 caixas, do corte até ficarem prontas, e divida por 10.</li><li><b>Madeira:</b> conte quantas caixas saem de 1 m³ e ajuste a perda no corte.</li><li><b>Notas:</b> guarde as de parafuso, grampo e verniz e coloque quanto pagou e quanto veio.</li><li><b>Máquinas:</b> confira os watts na etiqueta e o preço de uma nova.</li></ol></div>
-<div class="box"><h2>Dúvidas comuns</h2>
-<details><summary>Como mudo o valor de venda?</summary><div><p>Na aba Preços, escolha o modelo e digite o valor, ou mude a porcentagem. Se o custo subir, o valor de venda não muda sozinho: o lucro é que diminui.</p></div></details>
-<details><summary>O que é a porcentagem em cima do custo?</summary><div><p>É quanto se cobra além do custo. Uma caixa que custa R$ 20 com 100% sai por R$ 40. Se houver imposto ou taxa de cartão na conta, o preço sobe para cobrir isso também.</p></div></details>
-<details><summary>Como sai o preço da peça avulsa?</summary><div><p>É uma parte do valor da caixa completa, na mesma proporção do custo da peça. Para cobrar outro valor, toque na peça e digite.</p></div></details>
-<details><summary>Como não perder os dados?</summary><div><p>Na aba Backup, toque em Fazer cópia agora e mande o arquivo para o seu WhatsApp. Em um celular novo, use Restaurar de um arquivo.</p></div></details></div>
+</div>
+
+<div id="aba-gado" hidden>
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:24px 0}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:12px}
+.form label{font-size:18px;font-weight:600;display:grid;gap:4px}
+.form .inp,.form select{width:100%}
+.lin{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.lin>*{flex:1 1 150px}
+.btn.cheio{width:100%;min-height:64px;font-size:23px}
+.msg{color:var(--green);font-weight:700;min-height:28px;margin:4px 0 0}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big div{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px}
+.big span{display:block;font-size:16px;color:var(--soft)}
+.big b{font-size:clamp(24px,4.5vw,32px);font-variant-numeric:tabular-nums}
+.prox{margin:14px 0 0;font-size:19px;font-weight:700}
+.periodos{display:grid;gap:20px;padding-bottom:24px}
+.per h3{font-size:22px;margin-bottom:10px}
+.destaque{background:var(--green);color:light-dark(#fff,#14201a);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.destaque span{display:block;font-size:17px;opacity:.9}
+.destaque b{font-size:clamp(30px,6vw,42px);font-variant-numeric:tabular-nums}
+.per table{width:100%;border-collapse:collapse;font-size:19px}
+.per td{padding:8px 0;border-top:1px solid var(--line);vertical-align:top}
+.per td+td{text-align:right;padding-left:10px;font-weight:700}
+.reg{list-style:none;margin:0;padding:0}
+.reg li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:18px}
+.reg li small{display:block;color:var(--soft);font-size:16px}
+.dobra{padding:0;overflow:hidden;margin:0}
+.periodos:has(.dobra){gap:12px}
+.dobra>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;min-height:64px}
+.dobra>summary::-webkit-details-marker{display:none}
+.dobra>summary:focus-visible{outline:4px solid var(--corn);outline-offset:-4px}
+.dtit{flex:1 1 0;min-width:0}.dtit b{display:block;font-size:20px}
+.dtit small,.dval small{display:block;color:var(--soft);font-size:15px;font-weight:400}
+.dval{flex:none;text-align:right}.dval b{display:block;font-size:22px;color:var(--green)}
+.seta{flex:none;width:12px;height:12px;border-right:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg);margin:0 4px 6px 2px;transition:transform .2s}
+.dobra[open]>summary .seta{transform:rotate(-135deg);margin-bottom:-4px}
+.dobra[open]>summary{border-bottom:1px solid var(--line)}
+.dcorpo{padding:14px 18px 18px}
+.tipos{margin:16px 0 4px}
+.tipos h4{font-size:20px;margin:0 0 10px}
+.grupo{border:2px solid var(--line);border-radius:14px;padding:4px 12px 2px;margin-bottom:12px;background:var(--bg)}
+.grupo.sil{border-color:light-dark(#9fd3b4,#2f6b4a)}
+.gtit{font-size:15px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--soft);padding:8px 0 4px}
+.grupo.sil .gtit{color:var(--green)}
+.gl{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:18px}
+.gtit+.gl{border-top:0}
+.gl span{flex:1 1 0;min-width:0}
+.gl b{flex:none;white-space:nowrap;font-size:19px}
+.gl small{display:block;color:var(--soft);font-size:15px;font-weight:400}
+.gl.sub{border-top:2px solid var(--ink);font-weight:800}
+.gl.total{border:0;border-radius:14px;padding:12px 12px;background:var(--green);color:light-dark(#fff,#14201a);font-weight:800;font-size:20px}
+.gl.total b{font-size:22px}.gl.total small{color:inherit;opacity:.85}
+</style>
+<div class="g2">
+  <section class="box">
+    <h2>Trato de hoje</h2>
+    <p class="dica">Registre na hora em que tratar. O trato do dia da pesagem já conta para o mês novo.</p>
+    <div class="form">
+      <label>Dia<input class="inp" type="date" id="tData"></label>
+      <label>Ração<select class="inp" id="tRec"></select></label>
+      <div class="lin">
+        <label>Quilos<input class="inp" id="tKg" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+        <button class="btn claro" id="tBat">+1 batida</button>
+      </div>
+      <button class="btn cheio" id="tAdd">Registrar trato</button>
+      <p class="msg" id="tAviso"></p>
+    </div>
+  </section>
+  <section class="box">
+    <h2>Silagem de hoje</h2>
+    <p class="dica">Registre a silagem dada no cocho, separada da ração. Usa o preço do ingrediente.</p>
+    <div class="form">
+      <label>Dia<input class="inp" type="date" id="sData"></label>
+      <label>Silagem<select class="inp" id="sRec"></select></label>
+      <p class="kg" id="sPreco" style="margin:-4px 0 0"></p>
+      <label>Quilos<input class="inp" id="sKg" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <button class="btn cheio" id="sAdd">Registrar silagem</button>
+      <p class="msg" id="sAviso"></p>
+    </div>
+  </section>
+</div>
+
+<section class="box" style="margin-bottom:24px">
+  <h2>Desde a última pesagem</h2>
+  <p class="dica" id="aDesde">Ainda não tem pesagem.</p>
+  <div class="big" id="aberto"></div>
+  <div id="abertoRec"></div>
+  <p class="prox" id="prox"></p>
 </section>
 
-<div class="box" id="cxTxt" hidden><h3>Texto para copiar</h3><p class="dica">Se não copiou sozinho, segure o dedo no texto, escolha Selecionar tudo e depois Copiar.</p><textarea id="txt" rows="10" readonly aria-label="Texto para copiar"></textarea></div>
+<section class="box" style="margin-bottom:24px">
+  <h2>Pesagem do lote</h2>
+  <p class="dica">A pesagem é feita na aba <b>Animais</b>, pesando cada brinco. A média do lote vem para cá sozinha.</p>
+  <p class="prox" id="pStatus" style="margin:0 0 14px"></p>
+  <button class="btn cheio" id="irAnimais">Pesar o lote na aba Animais</button>
+  <details style="margin:16px 0 0"><summary style="font-size:18px">Sem os brincos? Registrar só a média</summary>
+  <div class="form">
+    <label>Dia<input class="inp" type="date" id="pData"></label>
+    <div class="lin">
+      <label>Peso médio (kg)<input class="inp" id="pPeso" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <label>Cabeças<input class="inp" id="pCab" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+    </div>
+    <button class="btn cheio" id="pAdd">Registrar pesagem</button>
+    <p class="msg" id="pAviso"></p>
+  </div>
+  </details>
+</section>
+
+
+<details class="box"><summary>Tratos registrados</summary><ul class="reg" id="lTratos"></ul></details>
+<details class="box"><summary>Pesagens registradas</summary><ul class="reg" id="lPesos"></ul></details>
+</div>
+<div id="aba-animais" hidden>
+<style>
+.pl{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pl b{font-size:20px}.pl small{display:block;color:var(--soft);font-size:16px}
+.pl .inp{width:100%;text-align:right}
+.rat{list-style:none;margin:0;padding:0}
+.rat li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.rat li b{font-size:21px}.rat small{display:block;color:var(--soft);font-size:16px}
+.rat .dir{text-align:right;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:14px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
+.tag.bom{background:light-dark(#d9f2e1,#1f4a33);color:var(--green)}.tag.mau{background:light-dark(#fde2df,#4a2220);color:var(--red)}
+.animal h3{font-size:24px;margin-bottom:8px}
+.animal .reg li{font-size:17px}
+</style>
+<div class="g2">
+  <section class="box">
+    <h2>Adicionar animal</h2>
+    <p class="dica">Um de cada vez, pelo número do brinco.</p>
+    <div class="form">
+      <label>Número do brinco<input class="inp" id="aBrinco" autocomplete="off"></label>
+      <label>Dia<input class="inp" type="date" id="aData"></label>
+      <label>Peso (kg)<input class="inp" id="aPeso" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <button class="btn cheio" id="aAdd">Adicionar animal</button>
+      <p class="msg" id="aAviso"></p>
+    </div>
+  </section>
+  <section class="box">
+    <h2>O lote</h2>
+    <p class="dica" id="loteDica">Ainda não tem animais.</p>
+    <div class="big" id="loteRes"></div>
+  </section>
+</div>
+
+<section class="box" style="margin-bottom:24px">
+  <h2>Pesar o lote</h2>
+  <p class="dica">Coloque o peso de cada animal. Quem ficar em branco não entra nessa pesagem. A média vai sozinha para "Trato e pesagem".</p>
+  <div class="form">
+    <label>Dia da pesagem<input class="inp" type="date" id="lData"></label>
+    <div id="lLista"></div>
+    <button class="btn cheio" id="lSalvar">Salvar pesagem do lote</button>
+    <p class="msg" id="lAviso"></p>
+  </div>
+</section>
+
+
+<h2 class="sec" style="margin:8px 0 14px">Animais</h2>
+<div class="receitas" id="lAnimais"></div>
+</div>
+<div id="aba-cv" hidden>
+<style>
+.cvres{list-style:none;margin:0;padding:0}
+.cvres li{padding:12px 0;border-top:1px solid var(--line)}
+.cvres .l1{display:flex;justify-content:space-between;gap:10px;font-size:20px}
+.cvres small{display:block;color:var(--soft);font-size:16px}
+.lucro{color:var(--green);font-weight:800}.prej{color:var(--red);font-weight:800}
+</style>
+<section class="box" style="margin:24px 0">
+  <h2>Compra e venda</h2>
+  <p class="dica">Escolha o animal e preencha o que souber. Nada é obrigatório. Campo em branco fica sem valor.</p>
+  <div class="form">
+    <label>Animal<select class="inp" id="cvAnimal"></select></label>
+    <h3 style="font-size:22px;margin-top:6px">Compra</h3>
+    <label>Dia da compra<input class="inp" type="date" id="cData"></label>
+    <label>Valor pago (R$)<input class="inp" id="cValor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <h3 style="font-size:22px;margin-top:6px">Venda</h3>
+    <label>Dia da venda<input class="inp" type="date" id="vData"></label>
+    <label>Valor recebido (R$)<input class="inp" id="vValor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <label>Peso na venda (kg)<input class="inp" id="vPeso" inputmode="decimal" autocomplete="off" placeholder="opcional"></label>
+    <button class="btn cheio" id="cvSalvar">Salvar compra e venda</button>
+    <p class="msg" id="cvAviso"></p>
+  </div>
+</section>
+<p class="dica">O resultado de cada animal (compra + ração, comparado com a venda) fica na aba <b>Relatórios</b>.</p>
+</div>
+<div id="aba-relatorios" hidden>
+<p class="dica" style="margin:20px 0 0">Tudo o que as outras abas registram aparece aqui.</p>
+<h2 class="sec" style="margin:18px 0 6px">1. Lote por período</h2>
+<p class="dica">Um cartão para cada intervalo entre pesagens do lote, com o mais novo em cima. <b>Toque no período</b> para ver tudo. Pode pesar no intervalo que quiser (15, 20, 30 dias...).</p>
+<section class="box" style="margin:6px 0 18px">
+  <h3 style="font-size:22px;margin-bottom:4px">Escolher as datas</h3>
+  <p class="dica" style="margin:0 0 10px">Veja o gasto de qualquer intervalo, contando os dois dias.</p>
+  <div class="form">
+    <label>De<input class="inp" type="date" id="cDe"></label>
+    <label>Até<input class="inp" type="date" id="cAte"></label>
+    <button class="btn cheio" id="cVer">Ver este período</button>
+    <p class="msg" id="cAviso"></p>
+  </div>
+  <div id="cRes"></div>
+</section>
+<div class="topo"><span></span><button class="btn claro" id="copRes">Copiar resumo</button></div>
+<p class="msg" id="copAviso"></p>
+<div class="periodos" id="periodos"></div>
+
+<h2 class="sec" style="margin:18px 0 6px">2. Cada animal</h2>
+<div class="topo"><h3 style="font-size:22px">Rateio da ração pelo peso</h3><button class="btn claro" id="rCopiar">Copiar rateio</button></div>
+<p class="dica">O custo da ração é dividido entre os animais pelo peso de cada um: quem pesa mais fica com uma parte maior.</p>
+<div class="form" style="margin-bottom:8px"><label>Período<select class="inp" id="rPer"></select></label></div>
+<p class="msg" id="rAviso"></p>
+<section class="box" style="margin-bottom:24px"><div id="rateio"></div></section>
+
+<h2 class="sec" style="margin:18px 0 6px">3. Compra e venda</h2>
+<p class="dica">Por animal: o que pagou na compra, a ração que ele gastou pelo rateio e o que recebeu na venda.</p>
+<section class="box" style="margin-bottom:24px"><div id="cvRel"></div></section>
+<h2 class="sec" style="margin:18px 0 6px">4. Preços das compras</h2>
+<section class="box" style="margin-bottom:40px"><div class="hist" id="hist"></div></section>
+</div>
 </main>
+
+<style>
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:3px solid var(--corn);padding:12px max(4vw,14px);display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;box-shadow:0 -6px 20px rgb(0 0 0/.12)}
+.barra[hidden]{display:none}
+.barra span{font-size:20px;font-weight:700;color:var(--red)}
+.barra span.ok{color:var(--green)}
+.barra .btn{min-width:220px;min-height:62px;font-size:24px}
+</style>
+<div class="barra" id="barra" hidden>
+  <span id="aviso">Você mudou coisas — falta salvar</span>
+  <button class="btn" id="salvar">Salvar</button>
+</div>
+
+<script type="application/json" id="dados">{"salvoEm":null,"precos":{"Milho grão":0.91,"Milho moído":0.92,"Aveia grão":0.9,"Casquinha de soja":1.08,"Núcleo":2.4,"Farelo de soja":2.29,"Mineral":null,"Fosbovi conf plus":6.56},"receitas":[{"nome":"Carneiro","itens":[["Milho moído",35],["Casquinha de soja",25],["Aveia grão",20],["Mineral",4],["Farelo de soja",16]]},{"nome":"Dieta puro grão","itens":[["Milho grão",85],["Núcleo",15]]},{"nome":"Boi puro grão","itens":[["Milho grão",55],["Aveia grão",20],["Casquinha de soja",15],["Núcleo",15]]},{"nome":"Aveia na base","itens":[["Aveia grão",550],["Casquinha de soja",300],["Núcleo",150]]},{"nome":"Milho e aveia no puro grão","itens":[["Milho grão",45],["Aveia grão",25],["Casquinha de soja",15],["Núcleo",15]]},{"nome":"Dieta total","itens":[["Milho grão",45],["Aveia grão",30],["Casquinha de soja",20],["Fosbovi conf plus",5]]}],"historico":[]}</script>
 
 <script>
 {
-const $=i=>document.getElementById(i), K='caixas-dados', KA='caixas-auto', KV='caixas-antes', KB='caixas-ultima-copia';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=s=>{s=String(s??'').trim().replace(/\s|R\$|%/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return Number.isFinite(n)&&n>=0?n:null};
-const R=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const N=(v,d=2)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d});
-const V=v=>v==null?'':v.toLocaleString('pt-BR',{maximumFractionDigits:6,useGrouping:false});
-const id=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const br=s=>s.split('-').reverse().join('/');
-const ler=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
-const grava=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
-const copia=o=>JSON.parse(JSON.stringify(o));
+const MODELO = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+let dados;
+try { dados = JSON.parse(document.getElementById('dados').textContent); } catch(e) { dados = {precos:{},receitas:[],historico:[]}; }
+const PADRAO = JSON.parse(JSON.stringify(dados));
+try {
+  const l = JSON.parse(localStorage.getItem('racoes-dados') || 'null');
+  if (l && l.salvoEm && (!dados.salvoEm || l.salvoEm > dados.salvoEm)) dados = l;
+} catch(e) {}
+const copia = o => JSON.parse(JSON.stringify(o));
+if (!Array.isArray(dados.receitas)) dados.receitas = JSON.parse(document.getElementById('dados').textContent).receitas || [];
+let precos = copia(dados.precos), receitas = copia(dados.receitas || []);
+let editando = null, rascunho = null;
+let pesagens = copia(dados.pesagens || []), tratos = copia(dados.tratos || []);
+let animais = copia(dados.animais || []), pesos = copia(dados.pesos || []);
 
-const NOMES=['Melgueira','Sobreninho','Ninho']; // de cima para baixo, como na caixa
-// v2: tampa e fundo viram peças, medidas reais e estimativas de partida (marcadas em "est" até alguém conferir)
-const EST={chale:'medidas, tempo e consumíveis do chalé',desgaste:'preço e duração das máquinas',manut:'discos, lixas e manutenção',hora:'valor da hora',parafuso:'preço do parafuso',grampo:'preço e quantidade de grampo',cola:'preço e quantidade de cola',ferr:'potência e tempo das ferramentas',perda:'perda no corte',margem:'porcentagem de venda'};
-const FERR=[['Serra circular',1500,2],['Desengrossadeira',1800,2],['Furadeira',600,1],['Tico-tico',500,.5]];
-// v3: módulos com grampo, parafuso só na tampa e no fundo; sai a cola que ninguém conferiu
-// v4: chapa da tampa e do fundo com 3 cm e ripas de 2x2 cm
-// v5: 12 parafusos 6x40 por caixa, 6 na tampa e 6 no fundo
-// v6: a porcentagem passa a ser em cima do custo (antes era parte da venda); converte para dar o mesmo preço
-// v7: preço de venda da caixa completa, por modelo (valores de 29/12/2026)
-// v8: verniz (galão de R$ 190 para 150 caixas), desgaste das máquinas e gasto com disco e lixa
-const MAQ={'serra circular':800,desengrossadeira:2800,furadeira:400,'tico-tico':400};
-// v9: perda no corte passa de 10% para 30%; quem já digitou outro valor não muda
-// v10: tampa chalé, variante opcional (kit 0: não entra na caixa comum). Medidas tiradas das fotos e do que foi informado
-function v10(d){if(d.v===10)return d;d.v=10;const tem=i=>d.materiais.some(m=>m.id===i);
-  for(const m of d.modelos)if(!m.pecas.some(p=>p.tipo==='chale')){const i=m.pecas.findIndex(p=>p.tipo==='tampa');
-    m.pecas.splice(i+1,0,{id:m.id+'chale',tipo:'chale',nome:'Tampa chalé',itens:[['parafuso',20],['grampo',12],['verniz',1]].filter(x=>tem(x[0])),min:15,alt:null,esp:3,espB:2,rip:4,nRip:2,vAlt:4.5,aba:7,desce:6,base:0,preco:null,kit:0})}
-  d.est=[...new Set([...d.est,'chale'])];return d}
-function v9(d){if(d.v>=9)return v10(d);d.v=9;if(d.cfg.perda==null||d.cfg.perda===10)d.cfg.perda=30;d.est=d.est.filter(k=>k!=='perda');return v10(d)}
-function v8(d){if(d.v>=8)return v9(d);d.v=8;const c=d.cfg;
-  for(const f of c.ferr){const v=MAQ[f.nome.trim().toLowerCase()];if(v&&f.valor==null){f.valor=v;f.anos??=5}}
-  if(!c.ferr.some(f=>/grampeador/i.test(f.nome)))c.ferr.push({id:'grampeador',nome:'Grampeador',w:0,h:0,valor:300,anos:5});
-  if(!c.fixos.some(f=>f.id==='manut'))c.fixos.push({id:'manut',nome:'Discos, lixas e manutenção',valor:100});
-  if(!d.materiais.some(m=>/verniz/i.test(m.nome)&&m.pago!=null)){d.materiais=d.materiais.filter(m=>!(m.id==='acab'&&m.pago==null));d.materiais.push({id:'verniz',nome:'Verniz',un:'caixa',pago:190,qtd:150});
-    for(const m of d.modelos){const n=m.pecas.reduce((s,p)=>s+p.kit,0);for(const p of m.pecas)if(p.kit>0)p.itens.push(['verniz',Math.round(1e4/n)/1e4])}}
-  d.est=[...new Set([...d.est,'desgaste','manut'])];return v9(d)}
-function v7(d){if(d.v>=7)return v8(d);d.v=7;for(const m of d.modelos)m.venda??={m12:70,m15:90,m20:110}[m.id]??null;d.est=d.est.filter(k=>k!=='margem');return v8(d)}
-function v6(d){if(d.v>=6)return v7(d);d.v=6;const m=d.cfg.margem;if(m!=null)d.cfg.margem=m<90?Math.round(m/(100-m)*100):900;return v7(d)}
-function v5(d){if(d.v>=5)return v6(d);d.v=5;for(const m of d.materiais)if(m.id==='parafuso'&&m.nome==='Parafuso')m.nome='Parafuso 6x40';
-  for(const p of d.modelos.flatMap(m=>m.pecas))if(p.tipo==='tampa'||p.tipo==='fundo')for(const i of p.itens)if(i[0]==='parafuso'&&i[1]===4)i[1]=6;return v6(d)}
-function v4(d){if(d.v>=4)return v5(d);d.v=4;for(const p of d.modelos.flatMap(m=>m.pecas))if((p.tipo==='tampa'||p.tipo==='fundo')&&p.esp===4&&p.rip===4){p.esp=3;p.rip=2}return v5(d)}
-function v3(d){if(d.v>=3)return v4(d);d.v=3;
-  const igual=(p,n)=>JSON.stringify(p.itens)===JSON.stringify([['parafuso',n],['cola',.01]]);
-  if(!d.materiais.some(m=>m.id==='grampo'))d.materiais.splice(1,0,{id:'grampo',nome:'Grampo',un:'un',pago:40,qtd:5000});
-  for(const p of d.modelos.flatMap(m=>m.pecas)){if(p.tipo==='modulo'&&igual(p,8))p.itens=[['grampo',16]];else if(p.tipo!=='modulo'&&igual(p,4))p.itens=[['parafuso',4]]}
-  const usa=i=>d.modelos.some(m=>m.pecas.some(p=>p.itens.some(x=>x[0]===i))),sem=(i,ok)=>{if(ok&&!usa(i))d.materiais=d.materiais.filter(m=>m.id!==i)};
-  sem('cola',d.est.includes('cola'));sem('acab',d.materiais.some(m=>m.id==='acab'&&m.pago==null));
-  d.est=[...d.est.filter(k=>k!=='cola'),'grampo'];return v4(d)}
-function v2(d){if(d.v>=2)return v3(d);d.v=2;d.est=Object.keys(EST).filter(k=>!['grampo','desgaste','manut','chale'].includes(k));const c=d.cfg;
-  c.pessoas??=1;c.hora??=15;c.regime==='mei'&&(c.regime='nenhum');c.kwh??=1;c.ferr=FERR.map(([nome,w,h])=>({id:id(),nome,w,h}));c.fixos=c.fixos.filter(f=>f.valor!=null);
-  for(const [i,pago,qtd] of [['parafuso',50,200],['cola',30,1]]){const m=d.materiais.find(m=>m.id===i);if(m&&m.pago==null){m.pago=pago;m.qtd??=qtd}}
-  const mads=d.materiais.filter(ehMad).map(m=>m.id),tem=i=>d.materiais.some(m=>m.id===i),kit=n=>[['parafuso',n],['cola',.01]].filter(x=>tem(x[0]));
-  for(const m of d.modelos){for(const p of m.pecas){p.tipo='modulo';p.alt??=/^ninho/i.test(p.nome)?9:6;p.itens=p.itens.filter(i=>!mads.includes(i[0]));if(!p.itens.length)p.itens=kit(8)}
-    const nova=(tipo,nome)=>({id:m.id+tipo,tipo,nome,itens:kit(4),min:null,alt:null,esp:4,espB:4,rip:4,nRip:2,base:0,preco:null,kit:1});
-    m.pecas=[nova('tampa','Tampa'),...m.pecas,nova('fundo','Fundo')]}
-  return v3(d)}
-const ehMad=m=>/^m(³|3|²|2)$/i.test(m.un.trim());
-const inicial=()=>v2({pag:normPag(null),salvoEm:null,
-  materiais:[['madeira','Madeira (pinus ou eucalipto)','m³'],['parafuso','Parafuso','un'],['cola','Cola','kg'],['acab','Verniz ou tinta','litro']].map(([i,nome,un])=>({id:i,nome,un,pago:i==='madeira'?1000:null,qtd:i==='madeira'?1:null})),
-  modelos:[12,15,20].map(l=>({id:'m'+l,nome:l+'x'+l,lado:l,pecas:NOMES.map((nome,i)=>({id:'m'+l+'p'+i,nome,itens:[],min:null,alt:null,esp:4,espB:4,base:0,preco:null,kit:1}))})),
-  cfg:{hora:null,margem:30,fixos:[{id:'luz',nome:'Energia',valor:null}],caixasDia:20,diasMes:22,pessoas:null,horas:8,regime:'mei',das:82.05,aliq:null,cartao:null,perda:10},
-  historico:[],orc:{cli:'',obs:'',desc:null,frete:null,q:{}}});
-const nn=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null, tx=v=>typeof v==='string'?v.slice(0,80):'';
-const arr=v=>Array.isArray(v)?v:[];
-function valido(d){return !!d&&typeof d==='object'&&Array.isArray(d.materiais)&&Array.isArray(d.modelos)&&d.modelos.length>0&&!!d.cfg}
-// formas de pagamento: ficam guardadas de um orçamento para o outro
-const normPag=p=>{p=p&&typeof p==='object'?p:{};return{pix:p.pix!==false,debito:p.debito!==false,credito:p.credito!==false,descPix:nn(p.descPix),chave:tx(p.chave),max:'max' in p?nn(p.max):5,min:'min' in p?nn(p.min):50,dias:nn(p.dias)}};
-function normal(d){const c=d.cfg||{},o=d.orc||{};return v2({chale:d.chale===true,pag:normPag(d.pag),v:[2,3,4,5,6,7,8,9,10].includes(d.v)?d.v:1,est:arr(d.est).filter(k=>k in EST),salvoEm:typeof d.salvoEm==='string'?d.salvoEm:null,
-  materiais:arr(d.materiais).map(m=>({id:tx(m.id)||id(),nome:tx(m.nome),un:tx(m.un),pago:nn(m.pago),qtd:nn(m.qtd)})).map(m=>m.id==='madeira'&&m.un==='m²'&&m.pago==null?{...m,nome:'Madeira (pinus ou eucalipto)',un:'m³',pago:1000,qtd:1}:m),
-  modelos:arr(d.modelos).map(m=>({id:tx(m.id)||id(),nome:tx(m.nome),lado:nn(m.lado)||12,venda:nn(m.venda),vendaCh:nn(m.vendaCh),pecas:arr(m.pecas).map(p=>({id:tx(p.id)||id(),tipo:['modulo','tampa','fundo','outra','chale'].includes(p.tipo)?p.tipo:'modulo',vAlt:nn(p.vAlt)??4.5,aba:nn(p.aba)??7,desce:nn(p.desce)??6,rip:nn(p.rip)??4,nRip:nn(p.nRip)??2,nome:tx(p.nome),itens:arr(p.itens).map(i=>[tx(i&&i[0]),nn(i&&i[1])]),min:nn(p.min),alt:nn(p.alt),esp:nn(p.esp)??4,base:nn(p.base)||0,espB:nn(p.espB)??nn(p.esp)??4,preco:nn(p.preco),kit:nn(p.kit)??1}))})),
-  cfg:{kwh:nn(c.kwh),ferr:arr(c.ferr).map(f=>({id:tx(f.id)||id(),nome:tx(f.nome),w:nn(f.w),h:nn(f.h),valor:nn(f.valor),anos:nn(f.anos)})),hora:nn(c.hora),margem:nn(c.margem),fixos:arr(c.fixos).map(f=>({id:tx(f.id)||id(),nome:tx(f.nome),valor:nn(f.valor)})),caixasDia:'caixasDia' in c?nn(c.caixasDia):20,diasMes:'diasMes' in c?nn(c.diasMes):22,pessoas:nn(c.pessoas),horas:'horas' in c?nn(c.horas):8,regime:['mei','simples','outro','nenhum'].includes(c.regime)?c.regime:'mei',das:nn(c.das),aliq:nn(c.aliq),cartao:nn(c.cartao),perda:nn(c.perda)},
-  historico:arr(d.historico).filter(h=>h&&/^\d{4}-\d\d-\d\d$/.test(h.dia)).map(h=>({dia:h.dia,p:arr(h.p).map(x=>({id:tx(x.id),nome:tx(x.nome),v:nn(x.v)}))})),
-  orc:{cli:tx(o.cli),obs:typeof o.obs==='string'?o.obs.slice(0,400):'',desc:nn(o.desc),frete:nn(o.frete),q:Object.fromEntries(Object.entries(o.q||{}).map(([k,v])=>[k,nn(v)||0]))}})}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dec = (v,n=2) => v.toLocaleString('pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n});
+const real = v => 'R$ ' + dec(v);
+const kg = v => v.toLocaleString('pt-BR') + ' kg';
+const lerNum = s => { s = String(s).trim().replace(/\s|R\$/g,''); if (!s) return null; if (s.includes(',')) s = s.replace(/\./g,'').replace(',','.'); const n = parseFloat(s); return isNaN(n) ? null : n; };
+const quando = iso => { const d = new Date(iso); return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); };
+const nomes = () => Object.keys(precos);
 
-const g0=ler(K);let S=valido(g0)?normal(g0):inicial(), mSel=S.modelos[0].id, pSel=null;
-const modelo=()=>S.modelos.find(m=>m.id===mSel)||S.modelos[0];
-const peca=()=>modelo().pecas.find(p=>p.id===pSel)||null; // null = nenhuma peça selecionada
-// troca de modelo mantendo a mesma peça aberta, se houver uma
-function trocaModelo(i){const k=modelo().pecas.indexOf(peca());mSel=i;pSel=k<0?null:modelo().pecas[k]?.id??null}
+function conta(r) {
+  let peso = 0, custo = 0; const faltam = [];
+  const linhas = r.itens.map(([ing,q]) => { const p = precos[ing]; peso += q; if (p == null) faltam.push(ing); else custo += p*q; return {ing,q,p,t:p==null?null:p*q}; });
+  return {linhas, peso, custo, porKg: peso ? custo/peso : 0, faltam};
+}
 
-/* contas */
-const un=m=>m&&m.pago!=null&&m.qtd>0?m.pago/m.qtd:null;
-const energiaDia=()=>S.cfg.ferr.reduce((s,f)=>s+(f.w||0)/1000*(f.h||0),0);
-// desgaste: preço da máquina dividido pelos meses que ela dura
-const desgasteMes=()=>S.cfg.ferr.reduce((s,f)=>s+(f.valor>0&&f.anos>0?f.valor/f.anos/12:0),0);
-const fixoMes=()=>S.cfg.fixos.reduce((s,f)=>s+(f.valor||0),0)+desgasteMes()+energiaDia()*(S.cfg.kwh||0)*(S.cfg.diasMes||0);
-const madeira=()=>S.materiais.find(ehMad), donoDe=p=>S.modelos.find(m=>m.pecas.includes(p));
-const foraDe=m=>m.lado+2*(m.pecas.find(p=>p.tipo==='modulo')?.esp??4);
-// madeira de uma peça, já com a perda: m³ usa a grossura, m² só a área
-// chalé a 45°: o V passa rente à quina da base; F = medida de fora da caixa. Tudo em cm, z=0 em cima da base
-function chale(p,F){const ap=F/2+p.vAlt*Math.SQRT2,W=ap+p.esp+p.desce,D=F+2*p.aba;return{ap,W,D,agua:W*Math.SQRT2}}
-function gasto(p){if(p.tipo==='chale'){const M=donoDe(p),m=madeira();if(!m||!M||!(p.esp>0)||!(p.espB>0))return null;const F=foraDe(M),g=chale(p,F),k=1+(S.cfg.perda||0)/100;
-    const telha=(2*g.agua+2*p.espB)*g.D,v=4*g.agua,tri=2*F*F/4; // 2 águas (uma cobre a outra na ponta), 4 pernas do V, 2 triângulos
-    return(/[³3]/.test(m.un)?(telha*p.espB+v*p.rip*p.vAlt+F*F*p.esp+tri*p.espB)/1e6:(telha+v*p.vAlt+F*F+tri)/1e4)*k}
-  const M=donoDe(p),m=madeira(),chapa=p.tipo==='tampa'||p.tipo==='fundo';if(!m||!M||!(p.esp>0)||(!chapa&&!(p.alt>0)))return null;
-  const L=M.lado,F=foraDe(M),k=1+(S.cfg.perda||0)/100,m3=/[³3]/.test(m.un);
-  if(chapa)return(m3?(F*F*p.esp+p.nRip*F*p.rip**2)/1e6:(F*F+p.nRip*F*p.rip)/1e4)*k;
-  const par=4*(L+p.esp)*p.alt,tam=p.base*(L+2*p.esp)**2;return(m3?(par*p.esp+tam*p.espB)/1e6:(par+tam)/1e4)*k}
-const pct=()=>{const c=S.cfg;return{imp:(c.regime==='simples'||c.regime==='outro')?(c.aliq||0)/100:0,car:(c.cartao||0)/100,luc:(c.margem||0)/100}};
-// peças numa caixa completa, na média dos modelos
-const porCaixa=()=>S.modelos.reduce((s,m)=>s+noKit(m).reduce((t,p)=>t+p.kit,0),0)/S.modelos.length;
-const pecasMes=()=>(S.cfg.caixasDia||0)*(S.cfg.diasMes||0)*porCaixa();
-const minMedio=()=>{const c=S.cfg,n=(c.caixasDia||0)*porCaixa();return c.pessoas>0&&c.horas>0&&n>0?c.pessoas*c.horas*60/n:null};
-const minDe=p=>p.min??minMedio();
-function base(p){const c=S.cfg,falta=[],pm=pecasMes(),min=minDe(p);let mat=0;
-  const g=gasto(p);if(g!=null){const u=un(madeira());if(u==null)falta.push('o preço da madeira');mat+=g*(u||0)}else if(!p.itens.length)falta.push('os materiais da peça');else if(p.tipo==='modulo'&&!p.itens.some(i=>{const m=S.materiais.find(x=>x.id===i[0]);return m&&ehMad(m)}))falta.push('a altura da peça');
-  for(const [i,q] of p.itens){const m=S.materiais.find(x=>x.id===i),u=un(m);if(!m){falta.push('um material que foi apagado');continue}if(u==null)falta.push('o preço de '+(m.nome||'um material'));if(q==null)falta.push('a quantidade de '+(m.nome||'um material'));mat+=(u||0)*(q||0)}
-  if(c.hora==null)falta.push('o valor da hora');if(min==null)falta.push('quantas pessoas produzem (em Custos)');
-  const mao=(c.hora||0)*(min||0)/60, das=c.regime==='mei'?c.das||0:0, fx=fixoMes();
-  if(c.regime==='mei'&&c.das==null)falta.push('o valor do DAS');
-  if((c.regime==='simples'||c.regime==='outro')&&c.aliq==null)falta.push('a % de imposto');
-  if(fx+das>0&&!(pm>0))falta.push('a produção por dia');
-  const div=pm>0?pm:0, fixo=div?fx/div:0, dasUn=div?das/div:0, custo=mat+mao+fixo+dasUn,t=pct();
-  if(t.imp+t.car>=1)falta.push('acertar as porcentagens (imposto e taxa somam 100% ou mais)');
-  return{okC:!falta.length,falta,mat,mao,fixo,dasUn,custo}}
-// peças da caixa completa; com ch, o chalé entra no lugar da tampa comum
-function noKit(m,ch=false){return m.pecas.filter(p=>p.kit>0&&p.tipo!=='chale'&&!(ch&&p.tipo==='tampa')).concat(ch?m.pecas.filter(p=>p.tipo==='chale').slice(0,1):[])}
-const temCh=m=>m.pecas.some(p=>p.tipo==='chale'), qt=p=>p.tipo==='chale'?1:p.kit;
-const liq=()=>1-pct().imp-pct().car;
-const custoCaixa=(m,ch=false)=>{const b=noKit(m,ch).map(p=>({k:qt(p),b:base(p)}));return b.length&&b.every(x=>x.b.okC)?b.reduce((s,x)=>s+x.b.custo*x.k,0):null};
-// quanto se cobra em cima do custo neste modelo (1 = 100%)
-function sobre(m){if(m.venda==null)return S.cfg.margem==null?null:S.cfg.margem/100;const c=custoCaixa(m);return c>0?m.venda*liq()/c-1:null}
-// sem preço digitado, a caixa com chalé cobra só a diferença de custo: mantém o mesmo lucro em reais da comum
-function caixaCh(m){const custo=custoCaixa(m,true),k=caixa(m),sug=m.vendaCh==null,preco=m.vendaCh??(custo!=null&&k.custo!=null&&k.preco!=null?Math.ceil(k.preco+(custo-k.custo)/liq()-1e-9):null);return{custo,preco,sug,lucro:custo==null||preco==null?null:preco*liq()-custo}}
-const caixaDe=(m,ch)=>ch?caixaCh(m):caixa(m), comCh=()=>S.chale&&temCh(modelo());
-function caixa(m){const custo=custoCaixa(m),v=noKit(m).map(p=>[conta(p).preco,p.kit]),preco=m.venda??(v.length&&v.every(x=>x[0]!=null)?v.reduce((s,x)=>s+x[0]*x[1],0):null);
-  return{custo,preco,lucro:custo==null||preco==null?null:preco*liq()-custo}}
-function conta(p){const b=base(p),falta=[...b.falta],{mat,mao,fixo,dasUn,custo,okC}=b,t=pct(),m=donoDe(p),f=m?sobre(m):null;
-  if(okC&&f==null)falta.push(m&&m.venda!=null?'o custo das outras peças':'a porcentagem de venda');
-  const tc=p.tipo==='chale'&&m?m.pecas.find(x=>x.tipo==='tampa'):null; // chalé avulso: preço da tampa comum mais a diferença de custo
-  const ok=!falta.length,bt=tc?base(tc):null,sug=ok?Math.round((bt&&bt.okC?bt.custo*(1+f)+custo-bt.custo:custo*(1+f))/liq()*100)/100:null,preco=p.preco??sug;
-  const imp=dasUn+(preco||0)*t.imp,car=(preco||0)*t.car,lucro=preco==null?null:preco-mat-mao-fixo-imp-car;
-  return{ok,okC,falta:[...new Set(falta)],mat,mao,fixo,imp,car,custo,sug,preco,lucro}}
+/* ---------- preços ---------- */
+function desenharPrecos() {
+  $('lista').innerHTML = nomes().map((n,i) => {
+    const usado = receitas.some(r => r.itens.some(it => it[0] === n));
+    return `<div class="item"><label for="p${i}">${esc(n)}</label><span class="campo">R$ <input class="inp${precos[n]==null?' vazio':''}" id="p${i}" data-ing="${esc(n)}" inputmode="decimal" autocomplete="off" value="${precos[n]==null?'':dec(precos[n])}" placeholder="0,00">${usado?'':`<button class="x" data-tirar="${esc(n)}" aria-label="Tirar ${esc(n)}">×</button>`}</span></div>`;
+  }).join('');
+}
+$('lista').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-ing]'); if (!inp) return;
+  const n = inp.dataset.ing; precos[n] = lerNum(inp.value);
+  inp.classList.toggle('vazio', precos[n] == null); pendente(); desenharQuadro(); desenharReceitas();
+});
+$('lista').addEventListener('focusout', e => {
+  const inp = e.target.closest('input[data-ing]'); if (inp && precos[inp.dataset.ing] != null) inp.value = dec(precos[inp.dataset.ing]);
+});
+$('lista').addEventListener('click', e => {
+  const b = e.target.closest('[data-tirar]'); if (!b) return;
+  if (b.dataset.conf) { delete precos[b.dataset.tirar]; pendente(); tudo(); }
+  else { b.dataset.conf = '1'; b.textContent = 'Tirar?'; b.style.fontSize = '16px'; setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = '×'; b.style.fontSize = ''; } }, 4000); }
+});
+$('addIng').addEventListener('click', () => {
+  const n = $('novoNome').value.trim().replace(/\s+/g,' ');
+  const av = $('avisoIng'); av.textContent = '';
+  if (!n) { av.textContent = 'Escreva o nome do ingrediente.'; return; }
+  if (nomes().some(x => x.toLowerCase() === n.toLowerCase())) { av.textContent = 'Esse ingrediente já está na lista.'; return; }
+  precos[n] = null; $('novoNome').value = ''; pendente(); tudo();
+  const ult = $('p' + (nomes().length - 1)); if (ult) ult.focus();
+});
+$('novoNome').addEventListener('keydown', e => { if (e.key === 'Enter') $('addIng').click(); });
 
-/* salvar */
-let db=null,dbPronto=false,tDb=null,dlFn=null;
-const status=t=>{$('st').textContent=t};
-const hora=iso=>{const d=new Date(iso);return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})};
-function historia(){const p=S.modelos.flatMap(m=>[{id:'kit:'+m.id,nome:m.nome+' completa',v:caixa(m).preco},...(temCh(m)?[{id:'kitch:'+m.id,nome:m.nome+' com chalé',v:caixaCh(m).preco}]:[]),...m.pecas.map(x=>({id:x.id,nome:m.nome+' '+x.nome,v:conta(x).preco}))]).filter(x=>x.v!=null);
-  const h=S.historico.filter(x=>x.dia!==hoje()).sort((a,b)=>a.dia<b.dia?1:-1);
-  const mapa=l=>JSON.stringify(l.map(x=>[x.id,x.v]));
-  if(p.length&&(!h[0]||mapa(h[0].p)!==mapa(p)))h.unshift({dia:hoje(),p});
-  S.historico=h.slice(0,60)}
-function salvar(){historia();S.salvoEm=new Date().toISOString();
-  const ok=grava(K,S);status(ok?'Salvo '+hora(S.salvoEm):db?'Salvando...':'Não consegui salvar neste aparelho');
-  clearTimeout(tDb);if(db&&dbPronto)tDb=setTimeout(nuvem,900)}
-let indo=false,denovo=false;
-async function nuvem(){if(!db||!dbPronto)return;if(indo){denovo=true;return}indo=true;
-  try{const s=S.salvoEm;await db.doc('estado/atual').set({salvoEm:s,json:JSON.stringify(S)});status('Salvo '+hora(s))}catch(e){status('Salvo só neste aparelho')}
-  indo=false;if(denovo){denovo=false;nuvem()}}
-function autoCopia(){if(!S.salvoEm)return;const l=arr(ler(KA)).filter(x=>x&&x.dia&&valido(x.dados));if(l.some(x=>x.dia===hoje()))return;
-  l.unshift({dia:hoje(),dados:copia(S)});grava(KA,l.sort((a,b)=>a.dia<b.dia?1:-1).slice(0,10))}
+/* ---------- quadro ---------- */
+function desenharQuadro() {
+  $('quadro').innerHTML = receitas.length ? receitas.map(r => {
+    const c = conta(r);
+    const al = c.faltam.length ? `<span class="alerta">Falta o preço: ${esc(c.faltam.join(', '))}</span>` : '';
+    return `<div class="racao"><span><b>${esc(r.nome)}</b>${al}</span><span class="preco num">${real(c.porKg)}<small> /kg</small></span></div>`;
+  }).join('') : '<p class="dica">Nenhuma receita ainda.</p>';
+}
 
-/* desenho */
-const CORES={mat:['Material','#c4853f'],mao:['Mão de obra','#7a4a1c'],fixo:['Energia, desgaste e outros','#8f8674'],imp:['Imposto','#c23b22'],car:['Taxa de venda','#e58a6f'],lucro:['Lucro','#2f8a52']};
-/* desenho isométrico: a é meia largura, b meia profundidade na tela; cada bloco parte do canto esquerdo (y) */
-const pol=(pts,f,x='')=>`<polygon points="${pts.map(p=>p.map(n=>n.toFixed(1)).join()).join(' ')}" fill="${f}"${x}/>`;
-const CX=94;
-const losango=(a,y,f)=>pol([[CX-a,y],[CX,y-a*.577],[CX+a,y],[CX,y+a*.577]],f);
-const lados=(a,y,h,e,d)=>{const b=a*.577;return pol([[CX-a,y],[CX,y+b],[CX,y+b+h],[CX-a,y+h]],e)+pol([[CX,y+b],[CX+a,y],[CX+a,y+h],[CX,y+b+h]],d)};
-// ripa ou pé: bloco sobre a planta, com u e v de 0 a 1 ao longo dos dois lados
-function ripa(a,y,u0,u1,v0,v1,h,c){const P=(u,v,z)=>[CX+(u-v)*a,y+(u+v-1)*a*.577-z];
-  return pol([P(u0,v1,h),P(u1,v1,h),P(u1,v1,0),P(u0,v1,0)],c[1])+pol([P(u1,v0,h),P(u1,v1,h),P(u1,v1,0),P(u1,v0,0)],c[2])+pol([P(u0,v0,h),P(u1,v0,h),P(u1,v1,h),P(u0,v1,h)],c[0])}
-const corta=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
-// chalé em perspectiva isométrica: x para a direita, y para a esquerda, z para cima (cm), frente na face da entrada
-// no desenho a aba da frente é limitada, senão ela esconde o V e o triângulo
-const chDes=(p,F)=>chale({...p,aba:Math.min(p.aba,1.5)},F);
-function telhado(p,F,U,yc){const q=chDes(p,F),{ap,W}=q,d=q.D/2,f=F/2,n=p.espB*Math.SQRT1_2,lip=(p.espB+2)*Math.SQRT1_2,ze=-(p.esp+p.desce)+3,h=p.esp;
-  const P=(x,y,z)=>[CX+(x-y)*.866*U,yc+(x+y)*.5*U-z*U],Q=(l,c,x)=>pol(l.map(v=>P(...v)),c,x);
-  const frente=[[lip,d,ap+lip],[-W,d,ap-W],[-W-n,d,ap-W+n],[lip-n,d,ap+lip+n]],cima=[[n,-d,ap+n],[W+n,-d,ap-W+n],[W+n,d,ap-W+n],[n,d,ap+n]];
-  let k=Q([[0,-d,ap],[-W,-d,ap-W],[-W,d,ap-W],[0,d,ap]],'#7a4a1c');
-  k+=Q([[f,-f,0],[f,f,0],[f,f,-h],[f,-f,-h]],'#c98343')+Q([[-f,f,0],[f,f,0],[f,f,-h],[-f,f,-h]],'#a9682f')+Q([[-f,f,0],[f,f,0],[0,f,f]],'#e0ac66');
-  for(const e of [-1,1])k+=Q([[0,f,ap],[e*(ap-ze),f,ze],[e*(f-ze),f,ze],[0,f,f]],e<0?'#b9652c':'#c4713a');
-  const pt=P(0,f,ap),pi=P(0,f,f);k+=`<path d="M${pt}L${pi}" stroke="#5f3110" stroke-width="1.2"/>`;
-  k+=Q(frente,'#c98a3c')+Q([[W,-d,ap-W],[W,d,ap-W],[W+n,d,ap-W+n],[W+n,-d,ap-W+n]],'#a56a2a')+Q(cima,'#eab25c');
-  for(const t of [.2,.42,.86])k+=Q([[n+W*t,-d,ap+n-W*t],[n+W*t,d,ap+n-W*t]],'none',' stroke="#6b3d14" stroke-opacity=".25"');
-  k+=Q([[n+W*.66,-d,ap+n-W*.66],[n+W*.66,d,ap+n-W*.66]],'none',' stroke="#6b3d14" stroke-opacity=".25"');
-  for(const t of [.12,.38,.58,.8])for(const y of [-f+2,f-2]){const c=P(n+W*t,y,ap+n-W*t);k+=`<circle cx="${c[0]}" cy="${c[1]}" r="1.3" fill="#4a2c0e"/>`}
-  k+=Q([[0,d,ap],[W,d,ap-W],[W+n,d,ap-W+n],[n,d,ap+n]],'#d79a48')+Q([[n,-d,ap+n],[n,d,ap+n],[lip,d,ap+lip],[lip,-d,ap+lip]],'#b97a34')+Q([[lip,-d,ap+lip],[lip,d,ap+lip],[lip-n,d,ap+lip+n],[lip-n,-d,ap+lip+n]],'#f3c57a');
-  const borda=[P(-W,d,ap-W),P(-W-n,d,ap-W+n),P(lip-n,d,ap+lip+n),P(lip-n,-d,ap+lip+n),P(lip,-d,ap+lip),P(W+n,-d,ap-W+n),P(W+n,d,ap-W+n),P(W,d,ap-W),P(0,d,ap)];
-  return{k:k+pol(borda,'none',' class="co"'),x:P(W+n,-d,ap-W+n)}}
-function iso(m){const F=foraDe(m),ch=comCh(),E=m.pecas.filter(p=>ch?p.tipo!=='tampa':p.tipo!=='chale'),tc=ch&&E.find(p=>p.tipo==='chale'),qc=tc&&chDes(tc,F),
-  U=tc?Math.min(3.406,90/.866/(qc.W+qc.D/2+1.5)):3.406,a=F*U*.866,b=a*.577,G=33,tons=[['#e9b673','#bd7a3c','#d99a56'],['#e2aa66','#ad6b31','#cb8848'],['#eec084','#c48445','#e0a560']];
-  // tudo na mesma escala: U pixels por centímetro
-  const alt=p=>p.tipo==='tampa'||p.tipo==='fundo'?(p.esp||1)*U:(p.alt||6)*U, rp=p=>p.nRip>0?(p.rip||0)*U:0;let y=b+4+(E[0]?.tipo==='tampa'?rp(E[0]):0);
-  const P=E.map(p=>{if(p===tc){const yc=qc.D*.25*U+(qc.ap+5)*U+4;y=yc+(qc.W+qc.D/2)*.5*U+(tc.esp+tc.desce)*U+b*.55;return{p,y:yc-qc.ap*.35*U,yc,h:0}}
-    const o={p,y,h:alt(p)};y+=o.h+G+(p.tipo==='fundo'?rp(p):0);return o});
-  const fim=y-G,alto=Math.max(fim+b+30,E.length*60+20),lw=172,lx=187;
-  let ey=0;for(const o of P){o.ey=Math.max(o.y+o.h/2+b*.12-27,ey);ey=o.ey+59}
-  let lim=alto-55;for(const o of [...P].reverse()){o.ey=Math.min(o.ey,lim);lim=o.ey-59}
-  const ripas=(p,yb,c)=>{const n=Math.min(p.nRip,6),w=Math.min((p.rip||0)/F,.4),h=(p.rip||0)*U;let g='';for(let i=0;i<n;i++){const u=n===1?.5-w/2:i*(1-w)/(n-1);g+=ripa(a,yb,u,u+w,0,1,h,c)}return g};
-  const g=P.map(({p,y,h,ey,yc},i)=>{const c=conta(p),t=tons[i%3],r=m.lado/F,chapa=p.tipo==='tampa'||p.tipo==='fundo',on=p===peca();
-    const T=p===tc?telhado(p,F,U,yc):null;let k=T?T.k:p.tipo==='fundo'?ripas(p,y+h+rp(p),['#d99a57','#9a5c28','#b97638']):'';
-    if(!T){k+=losango(a,y,t[0]);if(!chapa)k+=losango(a*r,y,'#3d220c')+pol([[CX-a*r,y],[CX,y-b*r],[CX,y-b*r+Math.min(h,b*r)],[CX-a*r*.5,y+b*r*.5-0.1]],'#6d401b')+pol([[CX+a*r,y],[CX,y-b*r],[CX,y-b*r+Math.min(h,b*r)],[CX+a*r*.5,y+b*r*.5-0.1]],'#57310f');
-    k+=lados(a,y,h,t[1],t[2]);
-    for(const [f,x0,x1] of [[.3,0,1],[.68,.1,.85]])k+=`<path d="M${CX-a*(1-x0)} ${y+b*x0+h*f}L${CX-a*(1-x1)} ${y+b*x1+h*f}M${CX+a*x0} ${y+b*(1-x0)+h*f}L${CX+a*x1} ${y+b*(1-x1)+h*f}" stroke="#6b3d14" stroke-opacity=".24" fill="none"/>`;
-    k+=`<path d="M${CX} ${y+b}v${h}" stroke="#7a4819" stroke-width="1.5"/><path d="M${CX-a} ${y}L${CX} ${y+b}L${CX+a} ${y}" stroke="#ffe3b5" stroke-width="1.5" fill="none"/>`;
-    if(/^ninho/i.test(p.nome.trim()))k+=`<ellipse cx="${CX-a/2}" cy="${y+b/2+h*.52}" rx="6" ry="8" fill="#e8c890"/><ellipse cx="${CX-a/2+.8}" cy="${y+b/2+h*.52}" rx="3.6" ry="5.2" fill="#1c0f04"/>`;
-    k+=pol([[CX-a,y],[CX,y-b],[CX+a,y],[CX+a,y+h],[CX,y+b+h],[CX-a,y+h]],'none',' class="co"');
-    if(p.tipo==='tampa')k+=ripas(p,y,['#f2c68c','#b06f35','#d29452']);}
-    const tx=c.preco!=null?R(c.preco):'falta dado',cm=chapa?`${N(p.esp||0)} cm`:T?`${N(p.espB)} cm`:p.alt?`${N(p.alt)} cm`:'';
-    return `<g class="mod" role="button" tabindex="0" data-p="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(p.nome+', '+tx)}">${k}<path class="li" d="M${T?T.x:`${CX+a} ${y+h/2}`}L${lx} ${ey+27}" fill="none"/><rect class="et" x="${lx}" y="${ey}" width="${lw}" height="54" rx="10"/><text x="${lx+11}" y="${ey+20}" font-size="16">${esc(corta(p.nome||'Sem nome',12))}</text><text x="${lx+11}" y="${ey+44}" font-size="${c.preco==null||T&&tx.length>8?16:T?17:19}"${c.preco==null?' class="v"':''}>${tx}</text><text class="s" x="${lx+lw-10}" y="${ey+20}" text-anchor="end" font-size="13">${p.preco!=null?'digitado':cm}</text>${c.ok&&tx.length<10?`<text class="s" x="${lx+lw-10}" y="${ey+43}" text-anchor="end" font-size="12">custo ${c.custo.toFixed(2).replace('.',',')}</text>`:''}</g>`}).reverse().join('');
-  return `<svg viewBox="0 0 360 ${alto.toFixed(0)}" role="group" aria-label="Caixa ${esc(m.nome)}${ch?' com chalé':''} em vista isométrica"><ellipse cx="${CX}" cy="${fim+3}" rx="${a*1.1}" ry="${b*1.06}" fill="#000" opacity=".13"/>${g}<text class="cota" x="${CX}" y="${alto-3}" text-anchor="middle">por fora ${N(F)} x ${N(F)} cm</text></svg>`}
-function dPilha(){const m=modelo();
-  $('mods').innerHTML=S.modelos.map(x=>`<button data-m="${esc(x.id)}" aria-pressed="${x===m}">${esc(x.nome)}</button>`).join('');
-  const ch=comCh();for(const i of ['tp','ajTp']){$(i).hidden=!temCh(m);$(i).innerHTML=['Tampa comum','Tampa chalé'].map((t,j)=>`<button data-ch="${j}" aria-pressed="${ch===!!j}">${t}</button>`).join('')}
-  const k=caixaDe(m,ch),f=k.custo>0&&k.preco!=null?k.preco*liq()/k.custo-1:sobre(m),tx=(k.preco||0)*(1-liq()),fixas=m.pecas.filter(p=>p.preco!=null).length;
-  $('kTit').textContent=`Caixa ${m.nome} ${ch?'com chalé':'completa'}`;$('kCus').textContent=k.custo==null?'falta dado':R(k.custo);
-  if(document.activeElement!==$('kVen'))$('kVen').value=k.preco==null?'':k.preco.toFixed(2).replace('.',',');
-  if(document.activeElement!==$('pcV'))$('pcV').value=f==null?'':Math.round(f*100);
-  $('kit').innerHTML=k.lucro==null?(k.custo==null?'Complete as peças marcadas no desenho.':'Coloque o valor de venda ou a porcentagem.'):`<b class="${k.lucro<0?'falta':'ok'}">${k.lucro<0?'Prejuízo':'Lucro'} de ${R(Math.abs(k.lucro))}</b> por caixa${tx>0?`, já tirando ${R(tx)} de imposto e taxa`:''}.${S.est.length?' <span class="dica">O custo ainda tem estimativas.</span>':''}${ch&&k.sug?' <span class="dica">O valor de venda é uma sugestão: mantém o mesmo lucro da caixa com tampa comum.</span>':''}${fixas?' <span class="dica">Tem peça com preço avulso digitado.</span>':''}`;
-  const foco=document.activeElement?.closest?.('.mod')?.dataset.p;$('pilha').innerHTML=iso(m);
-  if(foco)[...document.querySelectorAll('.mod')].find(e=>e.dataset.p===foco)?.focus({preventScroll:true});
-  dEst()}
-function dPeca(){const p=peca(),m=modelo();$('peca').hidden=!p;if(!p){$('peca').innerHTML='';return}
-  $('peca').innerHTML=`<h2>${esc(p.nome)} ${esc(m.nome)}</h2><div id="pRes"></div>
-  <label for="p-preco">Preço desta peça avulsa (R$)<input id="p-preco" data-f="preco" inputmode="decimal" value="${V(p.preco)}" placeholder="vazio = proporcional"></label>
-  <h3>Outros materiais desta peça</h3>${p.itens.map(([i,q],j)=>`<div class="it"><select data-im="${j}" id="im${j}" aria-label="Material">${S.materiais.map(x=>`<option value="${esc(x.id)}"${x.id===i?' selected':''}>${esc(x.nome)} (${esc(x.un)})</option>`).join('')}${S.materiais.some(x=>x.id===i)?'':'<option selected>apagado</option>'}</select><input data-iq="${j}" id="iq${j}" inputmode="decimal" value="${V(q)}" placeholder="0" aria-label="Quantidade"><button class="x" data-ix="${j}" aria-label="Tirar material">×</button></div>`).join('')}
-  <button class="b c" data-a="item">+ Material nesta peça</button>
-  <label for="p-min">Minutos para fazer uma<input id="p-min" data-f="min" inputmode="decimal" value="${V(p.min)}" placeholder="${minMedio()==null?'':'vazio = média de '+N(minMedio(),1)+' min'}"></label>
-  <h3>Medidas da madeira</h3>${p.tipo==='chale'?`<p class="dica" id="chMed"></p><div class="g2">${[['espB','Grossura do telhado (cm)'],['esp','Grossura da base (cm)'],['rip','Largura do V (cm)'],['vAlt','Altura do V (cm)'],['aba','Aba na frente e atrás (cm)'],['desce','Desce abaixo da base (cm)']].map(([k,t])=>`<label for="p-${k}">${t}<input id="p-${k}" data-f="${k}" inputmode="decimal" value="${V(p[k])}"></label>`).join('')}`:p.tipo==='tampa'||p.tipo==='fundo'?`<p class="dica">Chapa de ${N(foraDe(m))} x ${N(foraDe(m))} cm com ripas da mesma largura.</p><div class="g2"><label for="p-esp">Grossura da chapa (cm)<input id="p-esp" data-f="esp" inputmode="decimal" value="${V(p.esp)}"></label><label for="p-nRip">Ripas (quantas)<input id="p-nRip" data-f="nRip" inputmode="numeric" value="${V(p.nRip)}"></label><label for="p-rip">Lado da ripa (cm)<input id="p-rip" data-f="rip" inputmode="decimal" value="${V(p.rip)}"></label>`:`<p class="dica">Por dentro ${N(m.lado)} x ${N(m.lado)} cm. Por fora ${N(m.lado+2*(p.esp||0))} x ${N(m.lado+2*(p.esp||0))} cm.</p><div class="g2"><label for="p-alt">Altura (cm)<input id="p-alt" data-f="alt" inputmode="decimal" value="${V(p.alt)}"></label><label for="p-esp">Parede (cm)<input id="p-esp" data-f="esp" inputmode="decimal" value="${V(p.esp)}"></label>`}<label for="p-perda">Perda no corte (%)<input id="p-perda" inputmode="decimal" value="${V(S.cfg.perda)}"></label></div><p id="area"></p>
-  <details><summary>Nome, caixa completa e outros</summary><div><label for="p-nome">Nome da peça<input id="p-nome" data-t="nome" value="${esc(p.nome)}"></label><label for="p-kit">Quantas vão na caixa completa<input id="p-kit" data-f="kit" inputmode="numeric" value="${V(p.kit)}"></label><button class="b c" data-a="igual">Copiar materiais e tempo para os outros modelos</button><p class="ok" id="avP" role="status"></p><button class="b r" data-a="apagar">Apagar esta peça</button></div></details>`;
-  dRes()}
-function dRes(){const p=peca();if(!p||!$('pRes'))return;const c=conta(p);let h='';
-  if(c.falta.length)h+=`<p class="falta">Falta: ${esc(c.falta.join(', '))}.</p>`;
-  if(c.ok&&c.preco!=null){const ks=Object.keys(CORES),tot=ks.reduce((s,k)=>s+Math.max(c[k],0),0)||1;
-    h+=`<div class="barra" aria-hidden="true">${ks.map(k=>`<i style="width:${Math.max(c[k],0)/tot*100}%;background:${CORES[k][1]}"></i>`).join('')}</div><div class="leg" style="margin-top:8px">${ks.filter(k=>k==='lucro'||c[k]>0).map(k=>`<div class="l"><span><i style="background:${CORES[k][1]}"></i>${k==='lucro'&&c.lucro<0?'Prejuízo':CORES[k][0]}</span><b${k==='lucro'?` class="${c.lucro<0?'falta':'ok'}"`:''}>${R(Math.abs(c[k]))}</b></div>`).join('')}<div class="l t"><span>${p.preco!=null?'Preço digitado':'Valor de venda'}</span><b>${R(c.preco)}</b></div></div>`;
-    if(p.preco!=null)h+=`<p class="${c.lucro<0?'falta':'dica'}">${c.sug!=null?`Pela proporção da caixa completa, seria ${R(c.sug)}.`:''}</p>`;
-    else h+=`<p class="dica">${p.tipo==='chale'?'Preço da tampa comum mais a diferença de custo':'Preço proporcional ao valor da caixa completa'}. Para vender avulsa por outro valor, digite abaixo.</p>`}
-  $('pRes').innerHTML=h;if($('chMed')){const F=foraDe(modelo()),q=chale(p,F);$('chMed').textContent=`Telhado a 45 graus. Cada lado tem ${N(q.agua,1)} x ${N(q.D,1)} cm, a base ${N(F)} x ${N(F)} cm. O telhado cobre ${N(2*q.W,1)} cm de largura.`}
-  const a=gasto(p);$('area').innerHTML=a==null?(madeira()?'Coloque as medidas para calcular a madeira.':'Cadastre a madeira em Custos com a unidade m³.'):`Gasta <b>${N(a,6)} ${esc(madeira().un)}</b>, já com a perda${un(madeira())!=null?`: <b>${R(a*un(madeira()))}</b> de madeira`:''}.`}
-function dHist(){const h=S.historico;$('hist').innerHTML=!h.length?'<p class="dica">Quando os preços ficarem prontos, cada dia de mudança aparece aqui.</p>':h.slice(0,20).map((d,i)=>{const a=h[i+1];return `<details${i?'':' open'}><summary>${br(d.dia)}</summary><div style="gap:0">${d.p.map(x=>{const o=a&&a.p.find(y=>y.id===x.id),df=o&&o.v!=null?x.v-o.v:0;return `<div class="l"><span>${esc(x.nome)}</span><b>${R(x.v)}${df?` <span class="${df>0?'falta':'ok'}">${df>0?'▲':'▼'} ${R(Math.abs(df))}</span>`:''}</b></div>`}).join('')}</div></details>`}).join('')}
-const uTxt=m=>{const u=un(m);return u==null?'<span class="falta">falta o preço</span>':`<b class="n">R$ ${u.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4})} por ${esc(m.un||'unidade')}</b>`};
-function dCustos(){
-  $('mats').innerHTML=S.materiais.map((m,i)=>`<div class="mat"><label for="mn${i}">Nome<input id="mn${i}" data-mi="${i}" data-k="nome" value="${esc(m.nome)}"></label><div class="g3"><label for="mp${i}">Paguei (R$)<input id="mp${i}" data-mi="${i}" data-k="pago" inputmode="decimal" value="${V(m.pago)}"></label><label for="mq${i}">Veio<input id="mq${i}" data-mi="${i}" data-k="qtd" inputmode="decimal" value="${V(m.qtd)}"></label><label for="mu${i}">Unidade<input id="mu${i}" data-mi="${i}" data-k="un" value="${esc(m.un)}"></label></div><div class="p"><span id="uu${i}">${uTxt(m)}</span><button class="x" data-mx="${i}">Tirar</button></div></div>`).join('');
-  $('ferr').innerHTML=S.cfg.ferr.map((f,i)=>`<div class="mat"><label for="en${i}">Ferramenta<input id="en${i}" data-ei="${i}" data-k="nome" value="${esc(f.nome)}"></label><div class="g2"><label for="ew${i}">Potência (watts)<input id="ew${i}" data-ei="${i}" data-k="w" inputmode="numeric" value="${V(f.w)}"></label><label for="eh${i}">Horas por dia<input id="eh${i}" data-ei="${i}" data-k="h" inputmode="decimal" value="${V(f.h)}"></label><label for="ev${i}">Preço de uma nova (R$)<input id="ev${i}" data-ei="${i}" data-k="valor" inputmode="decimal" value="${V(f.valor)}"></label><label for="ea${i}">Dura quantos anos<input id="ea${i}" data-ei="${i}" data-k="anos" inputmode="decimal" value="${V(f.anos)}"></label></div><button class="x" data-ex="${i}" style="justify-self:end">Tirar</button></div>`).join('');
-  $('fixos').innerHTML=S.cfg.fixos.map((f,i)=>`<div class="it" style="margin-bottom:8px"><input id="fn${i}" data-fi="${i}" data-k="nome" value="${esc(f.nome)}" placeholder="Nome" aria-label="Nome do custo"><input id="fv${i}" data-fi="${i}" data-k="valor" inputmode="decimal" value="${V(f.valor)}" placeholder="R$" aria-label="Valor por mês"><button class="x" data-fx="${i}" aria-label="Tirar custo">×</button></div>`).join('');
-  for(const e of document.querySelectorAll('[data-c]'))e.value=e.dataset.c==='regime'?S.cfg.regime:V(S.cfg[e.dataset.c]);dFix()}
-function dFix(){const c=S.cfg,t=fixoMes()+(c.regime==='mei'?c.das||0:0);
-  const pm=pecasMes(),mm=minMedio(),e=energiaDia(),ed=e*(c.kwh||0);
-  const dg=desgasteMes();$('enTxt').innerHTML=`Energia:  ${N(e)} kWh por dia: <b>${R(ed)}</b> por dia, ${R(ed*(c.diasMes||0))} por mês${c.caixasDia>0?` e <b>${R(ed/c.caixasDia)}</b> por caixa`:''}.<br>Desgaste: ${R(dg)} por mês${c.caixasDia>0&&c.diasMes>0?`, ou <b>${R(dg/c.caixasDia/c.diasMes)}</b> por caixa`:''}.`;
-  $('prodTxt').innerHTML=pm>0?`São <b>${N(c.caixasDia*c.diasMes,0)} caixas</b> por mês, ou ${N(pm,0)} peças.${mm!=null?` Cada peça leva em média <b>${N(mm,1)} minutos</b> de trabalho.`:' <span class="falta">Diga quantas pessoas produzem para achar o tempo por peça.</span>'}`:'<span class="falta">Diga quantas caixas faz por dia.</span>';
-  $('fixUn').innerHTML=pm>0?`Cada peça paga <b class="n">${R(t/pm)}</b> ${c.regime==='mei'?'de custos do mês e DAS':'de custos do mês'}.`:'<span class="falta">Preencha a produção acima.</span>';
-  $('l-das').hidden=c.regime!=='mei';$('l-aliq').hidden=!(c.regime==='simples'||c.regime==='outro');
-  $('regTxt').textContent={mei:'R$ 82,05 é o DAS de 2026 para indústria e comércio. Ele muda em janeiro, junto com o salário mínimo: troque quando sair o novo valor.',simples:'Para quem fabrica (Anexo II), a primeira faixa é 4,5%, até R$ 180 mil de venda por ano.',outro:'Coloque a porcentagem que o contador passar.',nenhum:'O preço sai sem nenhum imposto sobre a venda.'}[c.regime];dFat()}
-// faturamento estimado no ano, se vender tudo o que produz, na média dos modelos com preço
-const FAIXAS=[[180e3,4.5,0],[360e3,7.8,5940],[720e3,10,13860],[1.8e6,11.2,22500],[3.6e6,14.7,85500],[4.8e6,30,720e3]];
-function dFat(){const c=S.cfg,cx=(c.caixasDia||0)*(c.diasMes||0)*12,ks=S.modelos.map(m=>caixa(m).preco).filter(x=>x!=null),el=$('fatTxt');el.className='dica';
-  if(!cx||c.regime==='outro'){el.textContent='';return}
-  const f=ks.length?cx*ks.reduce((a,b)=>a+b,0)/ks.length:null;
-  if(c.regime==='nenhum'){if(f==null){el.textContent='';return}const x=FAIXAS.find(x=>f<=x[0]);el.className='falta';el.textContent=`Vendendo tudo, seriam cerca de ${R(f)} por ano. ${f>81e3?'Isso passa do limite do MEI (R$ 81.000,00)':'Isso cabe no MEI (até R$ 81.000,00)'}${f>81e3&&x?` e no Simples daria perto de ${N((f*x[1]/100-x[2])/f*100,2)}% de imposto`:''}. Fale com um contador antes de vender todo mês.`;return}
-  if(c.regime==='mei'){if(f!=null&&f>81e3){el.className='falta';el.textContent=`Atenção: vendendo tudo, seriam cerca de ${R(f)} por ano. O limite do MEI é R$ 81.000,00. Veja com o contador se precisa ir para o Simples.`}
-    else el.textContent=f!=null?`Vendendo tudo, seriam cerca de ${R(f)} por ano. O limite do MEI é R$ 81.000,00.`:`São ${N(cx,0)} caixas por ano. O limite do MEI (R$ 81.000,00) só basta se a caixa completa custar até ${R(81e3/cx)}.`}
-  else if(f!=null){const x=FAIXAS.find(x=>f<=x[0]);el.textContent=x?`Vendendo tudo, seriam cerca de ${R(f)} por ano. Nessa faixa do Anexo II, a alíquota efetiva fica perto de ${N((f*x[1]/100-x[2])/f*100,2)}%.`:'Vendendo tudo, passaria do limite do Simples.'}else el.textContent=''}
-const linhasOrc=()=>S.modelos.flatMap(m=>{const k=caixa(m);return[{m,p:{nome:'Caixa completa'},c:{preco:k.preco,custo:k.custo||0,ok:k.lucro!=null},q:S.orc.q['kit:'+m.id]||0},...(temCh(m)?[caixaCh(m)].map(k=>({m,p:{nome:'Caixa com chalé',ch:true},c:{preco:k.preco,custo:k.custo||0,ok:k.lucro!=null},q:S.orc.q['kitch:'+m.id]||0})):[]),...m.pecas.map(p=>({m,p,c:conta(p),q:S.orc.q[p.id]||0}))]});
-function dOrc(){const g=S.pag;for(const e of document.querySelectorAll('[data-g]')){const v=g[e.dataset.g];if(e.type==='checkbox')e.checked=v;else e.value=e.dataset.g==='chave'?v:V(v)}$('oObs').value=S.orc.obs;
-  $('oCli').value=S.orc.cli;$('oDesc').value=V(S.orc.desc);$('oFrete').value=V(S.orc.frete);
-  const abertos=new Set([...document.querySelectorAll('#oIt details[open]')].map(d=>d.dataset.av));
-  const item=(i,nome,preco,rot)=>`<div class="q" data-l="${esc(i)}"><div class="no"><span>${esc(nome)}</span><b>${preco!=null?R(preco):'sem preço'}</b></div><div class="ct"><button data-q="${esc(i)}" data-d="-1" aria-label="Menos ${esc(rot)}">−</button><input id="q-${esc(i)}" data-qi="${esc(i)}" inputmode="numeric" value="${S.orc.q[i]||0}" aria-label="Quantidade de ${esc(rot)}"><button data-q="${esc(i)}" data-d="1" aria-label="Mais ${esc(rot)}">+</button></div></div>`;
-  $('oIt').innerHTML=S.modelos.map(m=>`<div class="cx"><h3>Caixa ${esc(m.nome)}<span data-sub="${esc(m.id)}"></span></h3><div class="in">${item('kit:'+m.id,'Caixa completa',caixa(m).preco,'caixa completa '+m.nome)}${temCh(m)?item('kitch:'+m.id,'Caixa com chalé',caixaCh(m).preco,'caixa com chalé '+m.nome):''}<details data-av="${esc(m.id)}"${abertos.has(m.id)||m.pecas.some(p=>S.orc.q[p.id]>0)?' open':''}><summary>Peças avulsas</summary><div>${m.pecas.map(p=>item(p.id,p.nome,conta(p).preco,p.nome+' '+m.nome)).join('')}</div></details></div></div>`).join('');dOrcRes()}
-// parcelas que cabem no total, respeitando a parcela mínima
-const parcelas=t=>{const g=S.pag,mx=Math.min(Math.floor(g.max||1),24);return Math.max(1,g.min>0?Math.min(mx,Math.floor(t/g.min+1e-9)):mx)};
-const noPix=t=>Math.round(t*(1-Math.min(S.pag.descPix||0,100)/100)*100)/100;
-function formas(t){const g=S.pag,l=[],n=parcelas(t);
-  if(g.pix)l.push('Pix: '+R(noPix(t))+(g.descPix>0?` (${N(g.descPix)}% de desconto)`:''));
-  if(g.debito)l.push('Cartão de débito: '+R(t));
-  if(g.credito)l.push('Cartão de crédito: '+(n>1?`${R(t)} à vista ou em até ${n}x de ${R(t/n)}`:`${R(t)} à vista`));
-  return l}
-function dPag(){const g=S.pag,mx=Math.floor(g.max||1);$('gTxt').textContent=mx<2?'Só crédito à vista.':g.min>0?`Libera 2x a partir de ${R(g.min*2)} e ${mx}x a partir de ${R(g.min*mx)}.`:`Libera ${mx}x para qualquer valor.`}
-const juntar=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l.at(-1);
-function textoOrc(){const o=somaOrc(),g=S.pag,L=['*ORÇAMENTO - CAIXAS DE ABELHA*','',S.orc.cli.trim()?`Olá, ${S.orc.cli.trim()}! Segue o seu orçamento:`:'Olá! Segue o orçamento:',''];
-  for(const x of o.l){const kit=!x.p.id;L.push(kit?`*Caixa ${x.m.nome} completa${x.p.ch?' com tampa chalé':''}*`:`*${x.p.nome} ${x.m.nome}*`);if(kit)L.push('_'+juntar(noKit(x.m,x.p.ch).sort((a,b)=>x.m.pecas.indexOf(a)-x.m.pecas.indexOf(b)).map(p=>(p.kit>1?N(p.kit)+' ':'')+p.nome.toLowerCase()))+'_');L.push(`${x.q} x ${R(x.c.preco)} = ${R(x.c.preco*x.q)}`,'')}
-  if(o.desc||o.fr)L.push('Subtotal: '+R(o.sub));if(o.desc)L.push(`Desconto (${N(Math.min(S.orc.desc,100))}%): -${R(o.desc)}`);if(o.fr)L.push('Frete: '+R(o.fr));
-  L.push('*TOTAL: '+R(o.total)+'*');
-  const f=formas(o.total);if(f.length){L.push('','*Formas de pagamento*',...f.map(x=>'• '+x));if(g.pix&&g.chave.trim())L.push('Chave Pix: '+g.chave.trim())}
-  if(S.orc.obs.trim())L.push('',S.orc.obs.trim());
-  const d=new Date();let fim='Orçamento feito em '+br(hoje());if(g.dias>0){d.setDate(d.getDate()+Math.floor(g.dias));fim+=', válido até '+d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})}
-  L.push('',fim+'.','Qualquer dúvida, é só chamar!');return L.join('\n')}
-function somaOrc(){const l=linhasOrc().filter(x=>x.q>0),t=pct(),sub=l.reduce((s,x)=>s+(x.c.preco||0)*x.q,0),desc=sub*Math.min(S.orc.desc||0,100)/100,fr=S.orc.frete||0,total=sub-desc+fr;
-  return{l,sub,desc,fr,total,semPreco:l.some(x=>x.c.preco==null),ok:l.every(x=>x.c.ok),lucro:total*(1-t.imp-t.car)-fr-l.reduce((s,x)=>s+x.c.custo*x.q,0)}}
-function dOrcRes(){const o=somaOrc();dPag();
-  for(const e of document.querySelectorAll('#oIt [data-l]'))e.classList.toggle('on',S.orc.q[e.dataset.l]>0);
-  for(const e of document.querySelectorAll('#oIt [data-sub]')){const l=o.l.filter(x=>x.m.id===e.dataset.sub);e.textContent=l.length?R(l.reduce((t,x)=>t+(x.c.preco||0)*x.q,0)):''}
-  $('oRes').innerHTML=!o.l.length?'<p>Escolha as peças para ver o total.</p>':`<div class="l"><span>Peças</span><b>${R(o.sub)}</b></div>${o.desc?`<div class="l"><span>Desconto</span><b>− ${R(o.desc)}</b></div>`:''}${o.fr?`<div class="l"><span>Frete</span><b>${R(o.fr)}</b></div>`:''}<div class="l t"><span>Total</span><b>${R(o.total)}</b></div>${o.semPreco?'<p class="falta">Tem peça sem preço neste orçamento.</p>':o.ok?`<div class="l"><span>${o.lucro<0?'Prejuízo':'Lucro'} (não vai na mensagem)</span><b class="${o.lucro<0?'falta':'ok'}">${R(Math.abs(o.lucro))}</b></div>`:'<p class="dica">O lucro aparece quando os custos estiverem completos.</p>'}${o.semPreco?'':formas(o.total).map(x=>`<p class="dica">${esc(x)}</p>`).join('')}`}
-function dCopia(){const u=ler(KB);$('bkUlt').textContent=typeof u==='string'?'Última cópia em arquivo: '+hora(u):'Ainda não foi feita nenhuma cópia em arquivo.';$('bkVolta').hidden=!valido(ler(KV));
-  const l=arr(ler(KA)).filter(x=>x&&x.dia&&valido(x.dados));$('autos').innerHTML=l.length?l.map((x,i)=>`<div class="l" style="align-items:center"><span>${esc(br(x.dia))}</span><button class="b c" data-au="${i}">Restaurar</button></div>`).join(''):'<p class="dica">A primeira aparece no próximo dia de uso.</p>'}
-const confere=k=>{S.est=S.est.filter(x=>x!==k)};
-function dEst(){const l=S.est;$('estBox').hidden=!l.length;$('estBox').innerHTML=`<h2>Preço de partida</h2><p>Estes valores ainda são estimativa: <b>${l.map(k=>EST[k]).join(', ')}</b>. Some daqui o que você trocar pelo valor real.</p><button class="b c" data-ir="custos">Conferir em Custos</button>${l.includes('perda')?'<p class="dica">A perda no corte fica dentro de cada peça.</p>':''}`}
-/* ajuda: refaz a conta de uma caixa completa, passo a passo */
-function dAjuda(){const m=modelo(),c=S.cfg,ch=comCh(),kit=noKit(m,ch),n=kit.reduce((s,p)=>s+qt(p),0),pm=pecasMes(),E=k=>S.est.includes(k),mad=madeira(),L=[];
-  $('ajMods').innerHTML=S.modelos.map(x=>`<button data-m="${esc(x.id)}" aria-pressed="${x===m}">${esc(x.nome)}</button>`).join('');
-  $('ajTit').textContent=`De onde vem o custo da ${m.nome}${ch?' com chalé':''}`;
-  const add=(t,v,est,...ps)=>L.push(`<div class="aj"><div class="c"><span>${esc(t)}</span><b>${v==null?'falta dado':R(v)}</b></div>${est==null?'':`<span class="sel${est?'':' i'}">${est?'Estimativa':'Informado'}</span>`}${ps.filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')}</div>`);
-  const vol=kit.reduce((s,p)=>s+(gasto(p)||0)*qt(p),0);
-  if(mad&&vol>0)add(mad.nome,un(mad)==null?null:vol*un(mad),E('perda'),`${N(vol,6)} ${mad.un} por caixa${un(mad)!=null?` x ${R(un(mad))} por ${mad.un}`:''}.`,`O volume sai das medidas: ${kit.map(p=>p.tipo==='chale'?`${p.nome.toLowerCase()} com telhado de ${N(p.espB)} cm, V de ${N(p.rip)}x${N(p.vAlt)} cm, 2 triângulos e base de ${N(p.esp)} cm`:p.tipo==='tampa'||p.tipo==='fundo'?`${p.nome.toLowerCase()} com chapa de ${N(p.esp||0)} cm e ${N(p.nRip)} ripas de ${N(p.rip)}x${N(p.rip)} cm`:`${p.nome.toLowerCase()} com ${N(p.alt||0)} cm de altura e parede de ${N(p.esp||0)} cm`).join('; ')}.`,`Já soma ${N(c.perda||0)}% de perda no corte.${E('perda')?' As medidas e o preço são informados; a perda é estimativa.':''}`);
-  const usa=new Map();for(const p of kit)for(const [i,q] of p.itens)usa.set(i,(usa.get(i)||0)+(q||0)*qt(p));
-  for(const [i,q] of usa){const x=S.materiais.find(y=>y.id===i);if(!x)continue;const u=un(x);
-    add(x.nome,u==null?null:u*q,E(i),i==='verniz'?`${R(x.pago||0)} o galão, que pinta ${N(x.qtd||0)} caixas.${ch?' O chalé gasta quase o mesmo que uma caixa inteira.':''}`:`${N(q,4)} ${x.un} por caixa${u!=null?`. ${R(x.pago)} por ${N(x.qtd)} ${x.un}, ou R$ ${u.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4})} cada`:''}.`,E(i)&&i==='parafuso'?'A quantidade é informada; o preço é estimativa.':'')}
-  const mi=kit.reduce((s,p)=>s+(minDe(p)||0)*qt(p),0),propr=kit.some(p=>p.min!=null);
-  add('Mão de obra',c.hora==null||kit.some(p=>minDe(p)==null)?null:mi/60*c.hora,E('hora'),propr?'Usa os minutos digitados nas peças e a média nas outras.':`${N(c.pessoas||0)} ${c.pessoas===1?'pessoa':'pessoas'} x ${N(c.horas||0)} horas ÷ ${N(c.caixasDia||0)} caixas por dia.`,`Dá ${N(mi,1)} minutos por caixa x ${R(c.hora||0)} por hora.`,c.hora!=null?`Trabalhando ${N(c.horas||0)} horas em ${N(c.diasMes||0)} dias, essa hora dá ${R(c.hora*(c.horas||0)*(c.diasMes||0))} por mês por pessoa, sem férias, 13º ou INSS.`:'',E('hora')?'A produção é informada; as horas por dia e o valor da hora são estimativa.':'');
-  const rat=v=>pm>0?v/pm*n:null,cx=`dividido por ${N((c.caixasDia||0)*(c.diasMes||0),0)} caixas por mês`,en=energiaDia()*(c.kwh||0)*(c.diasMes||0),lig=c.ferr.filter(f=>f.w>0&&f.h>0),de=c.ferr.filter(f=>f.valor>0&&f.anos>0),fi=c.fixos.filter(f=>f.valor>0);
-  if(lig.length)add('Energia',rat(en),E('ferr'),lig.map(f=>`${f.nome}: ${N(f.w)} W x ${N(f.h)} h`).join('; ')+'.',`São ${N(energiaDia())} kWh por dia a ${R(c.kwh||0)}. Dá ${R(en)} por mês, ${cx}.`);
-  if(de.length)add('Desgaste das máquinas',rat(desgasteMes()),E('desgaste'),'Preço de uma nova dividido pelo tempo que dura: '+de.map(f=>`${f.nome} ${R(f.valor)} em ${N(f.anos)} anos`).join('; ')+'.',`Dá ${R(desgasteMes())} por mês, ${cx}.`);
-  for(const f of fi)add(f.nome||'Outro custo',rat(f.valor),E(f.id),`${R(f.valor)} por mês, ${cx}.`);
-  if(c.regime==='mei'&&c.das!=null)add('DAS do MEI',rat(c.das),null,`${R(c.das)} por mês, ${cx}.`);
-  const k=caixaDe(m,ch),t=pct(),tx=(k.preco||0)*(t.imp+t.car);
-  L.push(`<div class="l t"><span>Custo da caixa</span><b>${k.custo==null?'falta dado':R(k.custo)}</b></div>`);
-  if(k.preco!=null)add('Valor de venda',k.preco,null,(ch?m.vendaCh:m.venda)!=null?'É o valor que está na aba Preços para a caixa completa.':ch?'Sugestão: o preço da caixa comum mais a diferença de custo, em real cheio. Mantém o mesmo lucro.':'Custo mais a porcentagem.');
-  add('Imposto e taxa de venda',tx,null,c.regime==='nenhum'?'Sem CNPJ por enquanto, então nenhum imposto entra na conta. Quando abrir, mude em Custos.':c.regime==='mei'?'O MEI paga um valor fixo por mês, que já está no custo.':`${N(t.imp*100)}% de imposto sobre a venda.`,t.car>0?`${N(t.car*100)}% de taxa de cartão ou site.`:'');
-  if(k.lucro!=null)L.push(`<div class="l t"><span>${k.lucro<0?'Prejuízo':'Lucro'} por caixa</span><b class="${k.lucro<0?'falta':'ok'}">${R(Math.abs(k.lucro))}</b></div>`);
-  $('ajConta').innerHTML=L.join('')}
-$('ajMods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;trocaModelo(b.dataset.m);tudo()});
-function mudou(){dFat();dPilha();dRes();dOrcRes();salvar();dHist()}
-function tudo(){if(!S.modelos.some(m=>m.id===mSel))mSel=S.modelos[0].id;dPilha();dPeca();dHist();dCustos();dOrc();dCopia();dAjuda()}
+/* ---------- receitas ---------- */
+function opcoes(sel) { return nomes().map(n => `<option${n===sel?' selected':''}>${esc(n)}</option>`).join(''); }
+function desenharReceitas() {
+  $('receitas').innerHTML = receitas.map((r,i) => {
+    if (i === editando) {
+      const d = rascunho;
+      return `<article class="box ficha edit" id="f${i}"><label class="kg" for="nome${i}">Nome da receita</label>
+        <input class="inp nome" id="nome${i}" data-nome value="${esc(d.nome)}" autocomplete="off">
+        <div class="rot"><span>Ingrediente</span><span>Quilos</span><span></span></div>
+        ${d.itens.map(([ing,q],j) => `<div class="linha"><select class="inp" data-sel="${j}" aria-label="Ingrediente">${opcoes(ing)}</select><input class="inp q" data-q="${j}" inputmode="decimal" value="${q==null?'':esc(q.toLocaleString('pt-BR'))}" aria-label="Quilos"><button class="x" data-del="${j}" aria-label="Tirar ingrediente">×</button></div>`).join('')}
+        <div class="acoes"><button class="btn claro" data-acao="addLinha">+ Ingrediente</button></div>
+        <p class="alerta" id="erro${i}"></p>
+        <div class="acoes"><button class="btn" data-acao="pronto">Pronto</button><button class="btn claro" data-acao="cancelar">Cancelar</button></div>
+        <div class="acoes"><button class="btn perigo" data-acao="apagar">Apagar receita</button></div></article>`;
+    }
+    const c = conta(r);
+    return `<article class="box ficha" id="f${i}"><h3>${esc(r.nome)}</h3><table>${c.linhas.map(l => `<tr><td>${esc(l.ing)}<br><span class="kg num">${kg(l.q)} × ${l.p==null?'—':real(l.p)}</span></td><td class="num">${l.t==null?'falta':real(l.t)}</td></tr>`).join('')}<tr class="tot"><td>Total da batida <span class="num">(${kg(c.peso)})</span></td><td class="num">${real(c.custo)}</td></tr><tr class="tot"><td>Preço do quilo</td><td class="num">${real(c.porKg)}</td></tr></table>
+      <div class="acoes"><button class="btn claro" data-editar="${i}">Mudar receita</button></div></article>`;
+  }).join('');
+}
+function abrir(i) {
+  editando = i; rascunho = copia(receitas[i]); desenharReceitas();
+  const f = $('f'+i); if (f) f.scrollIntoView({block:'start', behavior:'smooth'});
+}
+$('receitas').addEventListener('input', e => {
+  if (!rascunho) return; const t = e.target;
+  if (t.dataset.nome !== undefined) rascunho.nome = t.value;
+  if (t.dataset.q !== undefined) rascunho.itens[+t.dataset.q][1] = lerNum(t.value);
+});
+$('receitas').addEventListener('change', e => {
+  if (rascunho && e.target.dataset.sel !== undefined) rascunho.itens[+e.target.dataset.sel][0] = e.target.value;
+});
+$('receitas').addEventListener('click', e => {
+  const ed = e.target.closest('[data-editar]');
+  if (ed) { if (editando !== null && receitas[editando] && receitas[editando].novo) receitas.splice(editando, 1); abrir(+ed.dataset.editar); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { rascunho.itens.splice(+del.dataset.del, 1); desenharReceitas(); return; }
+  const b = e.target.closest('[data-acao]'); if (!b) return;
+  const a = b.dataset.acao, i = editando;
+  if (a === 'addLinha') { rascunho.itens.push([nomes()[0] || '', null]); desenharReceitas(); const qs = document.querySelectorAll(`#f${i} .q`); if (qs.length) qs[qs.length-1].focus(); }
+  if (a === 'cancelar') { if (receitas[i].novo) receitas.splice(i,1); editando = null; rascunho = null; tudo(); }
+  if (a === 'pronto') {
+    const erro = $('erro'+i); const nome = rascunho.nome.trim();
+    if (!nome) { erro.textContent = 'Dê um nome para a receita.'; return; }
+    if (!rascunho.itens.length) { erro.textContent = 'Coloque pelo menos um ingrediente.'; return; }
+    if (rascunho.itens.some(it => !(it[1] > 0))) { erro.textContent = 'Preencha os quilos de todos os ingredientes.'; return; }
+    receitas[i] = {nome, itens: rascunho.itens}; editando = null; rascunho = null; pendente(); tudo();
+    const f = $('f'+i); if (f) f.scrollIntoView({block:'start', behavior:'smooth'});
+  }
+  if (a === 'apagar') {
+    if (b.dataset.conf) { receitas.splice(i,1); editando = null; rascunho = null; pendente(); tudo(); }
+    else { b.dataset.conf = '1'; b.textContent = 'Toque de novo para apagar'; setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = 'Apagar receita'; } }, 4000); }
+  }
+});
+$('novaRec').addEventListener('click', () => {
+  if (editando !== null && receitas[editando] && receitas[editando].novo) receitas.splice(editando,1);
+  receitas.push({nome:'', itens:[[nomes()[0] || '', null]], novo:true}); abrir(receitas.length - 1);
+  const n = document.querySelector('[data-nome]'); if (n) n.focus({preventScroll:true});
+});
 
-/* abas */
-const ABAS=['precos','custos','orcamento','copia','ajuda'];
-function abre(a){if(!ABAS.includes(a))a='precos';for(const x of ABAS)$('a-'+x).hidden=x!==a;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.aba===a);$('cxTxt').hidden=true;tudo()}
-const vai=a=>{abre(a);scrollTo(0,0);try{history.replaceState(null,'','#'+a)}catch(e){}};
-document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-aba]');if(b)vai(b.dataset.aba)});
-addEventListener('hashchange',()=>abre(location.hash.slice(1)));
-$('estBox').addEventListener('click',e=>{if(e.target.closest('[data-ir]'))vai('custos')});
-function duas(b,f){if(b.dataset.ok){f();return}const t=b.textContent;b.dataset.ok=1;b.textContent='Toque de novo';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t}},4000)}
+/* ---------- histórico ---------- */
+const diaDe = iso => new Date(iso).toLocaleDateString('pt-BR');
+function umPorDia(h) { const vistos = new Set(); return (h || []).filter(c => { const d = diaDe(c.em); if (vistos.has(d)) return false; vistos.add(d); return true; }); }
+function desenharHist() {
+  const h = umPorDia(dados.historico);
+  if (!h.length) { $('hist').innerHTML = '<p class="dica">Ainda não tem compras salvas. Quando você mudar preços e salvar, eles aparecem aqui.</p>'; return; }
+  $('hist').innerHTML = h.map((c, i) => {
+    const ant = h[i+1];
+    const linhas = Object.entries(c.precos).map(([n, v]) => {
+      const a = ant ? ant.precos[n] : undefined;
+      let marca = '', cls = 'igual';
+      if (v != null && a != null && Math.abs(v - a) > 0.0001) { const dif = v - a; cls = dif > 0 ? 'subiu' : 'desceu'; marca = ` <span class="${cls}">${dif > 0 ? '▲' : '▼'} ${real(Math.abs(dif))}</span>`; }
+      else if (ant && a === undefined && v != null) { cls = 'novo'; marca = ' <span class="novoI">novo</span>'; }
+      return `<li class="${cls}"><span>${esc(n)}</span><span class="num">${v == null ? '—' : real(v)}${marca}</span></li>`;
+    }).join('');
+    return `<div class="compra"><h3>${esc(diaDe(c.em))}</h3><ul>${linhas}</ul></div>`;
+  }).join('');
+}
 
-/* preços */
-const venda=v=>{modelo()[comCh()?'vendaCh':'venda']=v;mudou();dOrc()};
-const porc=v=>{const c=custoCaixa(modelo(),comCh());if(v==null||c==null)return;venda(Math.round(c*(1+v/100)/liq()*100)/100)};
-$('kVen').addEventListener('input',e=>venda(num(e.target.value)));
-for(const i of ['kVen','pcV'])$(i).addEventListener('blur',()=>setTimeout(dPilha));
-$('pcV').addEventListener('input',e=>porc(num(e.target.value)));
-for(const [b,d] of [['pcMe',-5],['pcMa',5]])$(b).addEventListener('click',()=>{const k=caixaDe(modelo(),comCh()),f=k.custo>0&&k.preco!=null?k.preco*liq()/k.custo-1:null;if(f!=null)porc(Math.max(0,Math.round(f*100)+d))});
-for(const i of ['tp','ajTp'])$(i).addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;S.chale=b.dataset.ch==='1';if(['tampa','chale'].includes(peca()?.tipo))pSel=null;salvar();tudo()});
-$('mods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;trocaModelo(b.dataset.m);dPilha();dPeca()});
-$('pilha').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const tira=pSel===b.dataset.p;pSel=tira?null:b.dataset.p;dPilha();dPeca();if(!tira)$('peca').scrollIntoView({block:'start'})});
-$('pilha').addEventListener('keydown',e=>{const b=e.target.closest('[data-p]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-$('addPeca').addEventListener('click',()=>{const p={id:id(),tipo:'outra',rip:4,nRip:2,nome:'Peça nova',itens:[],min:null,alt:null,esp:4,espB:4,base:0,preco:null,kit:0};modelo().pecas.splice(modelo().pecas.filter(x=>x.tipo==='tampa'||x.tipo==='chale').length,0,p);pSel=p.id;dPeca();mudou();dOrc();$('peca').scrollIntoView({block:'start'})});
-$('peca').addEventListener('input',e=>{const t=e.target,p=peca();
-  if(p.tipo==='chale'&&(t.dataset.f&&t.dataset.f!=='preco'||t.dataset.iq))confere('chale');if(t.dataset.f){p[t.dataset.f]=num(t.value);if(['base','kit','rip','nRip','vAlt','aba','desce'].includes(t.dataset.f))p[t.dataset.f]??=0}
-  else if(t.dataset.t)p.nome=t.value;else if(t.dataset.iq){p.itens[+t.dataset.iq][1]=num(t.value)}else if(t.dataset.im)p.itens[+t.dataset.im][0]=t.value;else if(t.id==='p-perda'){S.cfg.perda=num(t.value);confere('perda')}else return;mudou()});
-$('peca').addEventListener('click',e=>{const x=e.target.closest('[data-ix]'),b=e.target.closest('[data-a]'),p=peca();
-  if(x){p.itens.splice(+x.dataset.ix,1);dPeca();mudou();return}if(!b)return;const a=b.dataset.a;
-  if(a==='item'){const m=S.materiais.find(m=>!p.itens.some(i=>i[0]===m.id))||S.materiais[0];if(!m){vai('custos');return}p.itens.push([m.id,null]);dPeca();mudou();$('iq'+(p.itens.length-1)).focus()}
-  if(a==='igual')duas(b,()=>{let n=0;for(const m of S.modelos)if(m!==modelo()){const o=m.pecas.find(o=>o.nome.trim().toLowerCase()===p.nome.trim().toLowerCase());if(o){o.itens=copia(p.itens);for(const k of ['rip','vAlt','aba','desce'])o[k]=p[k];o.nRip=p.nRip;o.min=p.min;o.alt=p.alt;o.esp=p.esp;o.espB=p.espB;o.base=p.base;n++}}mudou();delete b.dataset.ok;b.textContent='Copiar materiais e tempo para os outros modelos';$('avP').textContent=n?'Copiado. Agora ajuste as quantidades de cada tamanho.':'Nenhum outro modelo tem peça com esse nome.'});
-  if(a==='apagar')duas(b,()=>{const m=modelo();m.pecas=m.pecas.filter(o=>o!==p);delete S.orc.q[p.id];pSel=null;mudou();tudo()})});
+/* ---------- salvar ---------- */
+let artifact = null;
+function pendente() { $('barra').hidden = false; $('aviso').className = ''; $('aviso').textContent = 'Você mudou coisas — falta salvar'; $('salvar').disabled = false; }
+function cabecalho() { $('atualizado').textContent = dados.salvoEm ? 'Salvo em ' + quando(dados.salvoEm) : 'Preços do caderno'; }
+$('salvar').addEventListener('click', () => {
+  if (editando !== null) { $('aviso').textContent = 'Aperte "Pronto" na receita antes de salvar'; abrir(editando); return; }
+  salvar();
+});
+async function salvar() {
+  $('barra').hidden = false;
+  $('salvar').disabled = true; $('aviso').className = ''; $('aviso').textContent = 'Salvando...';
+  const agora = new Date().toISOString();
+  const mudouPreco = JSON.stringify(precos) !== JSON.stringify(dados.precos);
+  const antigos = (dados.historico || []).filter(c => diaDe(c.em) !== diaDe(agora));
+  const hist = mudouPreco ? umPorDia([{em: agora, precos: copia(precos)}, ...antigos]).slice(0, 30) : umPorDia(dados.historico || []);
+  const novo = {salvoEm: agora, precos: copia(precos), receitas: copia(receitas), historico: hist, pesagens: copia(pesagens), tratos: copia(tratos), animais: copia(animais), pesos: copia(pesos)};
+  try { localStorage.setItem('racoes-dados', JSON.stringify(novo)); } catch(e) {}
+  let msg = 'Salvo neste celular ✓';
+  if (artifact) {
+    const json = JSON.stringify(novo).replace(/</g, '\\u003c');
+    const html = MODELO.replace(/(<script type="application\/json" id="dados">)[\s\S]*?(<\/script>)/, (m,a,b) => a + json + b);
+    try { await artifact.publish(html); msg = 'Salvo ✓'; }
+    catch(e) {
+      const c = e && e.code;
+      if (c === 'not_granted' || c === 'not_writer' || c === 'unavailable' || c === 'capability_disabled' || c === 'capability_removed') { artifact = null; msg = 'Salvo neste celular ✓'; }
+      else if (c === 'conflict') { $('aviso').textContent = 'A página foi atualizada. Confira e salve de novo.'; return; }
+      else { $('aviso').textContent = 'Não consegui salvar. Tente de novo.'; $('salvar').disabled = false; return; }
+    }
+  }
+  dados = novo; cabecalho(); desenharHist();
+  $('aviso').className = 'ok'; $('aviso').textContent = msg;
+  setTimeout(() => { if ($('salvar').disabled) $('barra').hidden = true; }, 2500);
+}
 
-/* custos */
-$('a-custos').addEventListener('input',e=>{const t=e.target,d=t.dataset;
-  if(d.mi){const m=S.materiais[+d.mi];if(d.k!=='nome')confere(m.id);m[d.k]=d.k==='pago'||d.k==='qtd'?num(t.value):t.value;$('uu'+d.mi).innerHTML=uTxt(m)}
-  else if(d.ei){S.cfg.ferr[+d.ei][d.k]=d.k==='nome'?t.value:num(t.value);confere(d.k==='valor'||d.k==='anos'?'desgaste':'ferr');dFix()}
-  else if(d.fi){confere(S.cfg.fixos[+d.fi].id);S.cfg.fixos[+d.fi][d.k]=d.k==='valor'?num(t.value):t.value;dFix()}
-  else if(d.c){confere(d.c);S.cfg[d.c]=d.c==='regime'?t.value:num(t.value);dFix()}else return;mudou()});
-$('a-custos').addEventListener('click',e=>{const m=e.target.closest('[data-mx]'),f=e.target.closest('[data-fx]');
-  if(m)duas(m,()=>{const o=S.materiais.splice(+m.dataset.mx,1)[0];for(const x of S.modelos)for(const p of x.pecas)p.itens=p.itens.filter(i=>i[0]!==o.id);dCustos();mudou()});
-  const x=e.target.closest('[data-ex]');if(x)duas(x,()=>{S.cfg.ferr.splice(+x.dataset.ex,1);confere('ferr');dCustos();mudou()});
-  if(f){S.cfg.fixos.splice(+f.dataset.fx,1);dCustos();mudou()}});
-$('addMat').addEventListener('click',()=>{S.materiais.push({id:id(),nome:'',un:'un',pago:null,qtd:null});dCustos();mudou();$('mn'+(S.materiais.length-1)).focus()});
-$('addFerr').addEventListener('click',()=>{S.cfg.ferr.push({id:id(),nome:'',w:null,h:null,valor:null,anos:null});dCustos();mudou();$('en'+(S.cfg.ferr.length-1)).focus()});
-$('addFixo').addEventListener('click',()=>{S.cfg.fixos.push({id:id(),nome:'',valor:null});dCustos();mudou();$('fn'+(S.cfg.fixos.length-1)).focus()});
+/* ---------- exportar ---------- */
+const hoje = () => new Date().toLocaleDateString('pt-BR');
+const avExp = t => { $('avisoExp').textContent = t; };
+$('expTxt').addEventListener('click', async () => {
+  const t = ['*Receitas de ração* (preços de ' + hoje() + ')', ''];
+  for (const r of receitas) {
+    const c = conta(r);
+    t.push('*' + r.nome + '* - ' + real(c.porKg) + ' o quilo');
+    c.linhas.forEach(l => t.push('• ' + l.ing + ': ' + kg(l.q)));
+    t.push('Total: ' + kg(c.peso) + ' = ' + real(c.custo), '');
+  }
+  const texto = t.join('\n');
+  const ta = $('txt'); ta.value = texto;
+  let ok = false;
+  try { await navigator.clipboard.writeText(texto); ok = true; } catch(e) {}
+  if (!ok) {
+    $('caixaTxt').hidden = false;
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, texto.length); ok = document.execCommand('copy'); } catch(e) {}
+    if (!ok) { avExp(''); ta.scrollIntoView({block:'center', behavior:'smooth'}); return; }
+  }
+  $('caixaTxt').hidden = false;
+  avExp('Copiado ✓ Agora é só colar no WhatsApp. O texto também está aqui embaixo.');
+});
 
-/* orçamento */
-$('oIt').addEventListener('click',e=>{const b=e.target.closest('[data-q]'),q=S.orc.q;
-  if(b){q[b.dataset.q]=Math.max(0,(q[b.dataset.q]||0)+ +b.dataset.d);$('q-'+b.dataset.q).value=q[b.dataset.q]}
-  else return;dOrcRes();salvar()});
-$('a-orcamento').addEventListener('input',e=>{const t=e.target,g=t.dataset.g;if(g)S.pag[g]=t.type==='checkbox'?t.checked:g==='chave'?t.value:num(t.value);else if(t.id==='oObs')S.orc.obs=t.value;else if(t.dataset.qi)S.orc.q[t.dataset.qi]=Math.floor(num(t.value)||0);else if(t.id==='oCli')S.orc.cli=t.value;else if(t.id==='oDesc')S.orc.desc=num(t.value);else if(t.id==='oFrete')S.orc.frete=num(t.value);else return;dOrcRes();salvar()});
-$('oLimpa').addEventListener('click',e=>duas(e.target,()=>{S.orc={cli:'',obs:'',desc:null,frete:null,q:{}};delete e.target.dataset.ok;e.target.textContent='Limpar orçamento';dOrc();salvar()}));
-async function copiar(t,av){$('txt').value=t;$('cxTxt').hidden=false;let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{$('txt').focus();$('txt').select();ok=document.execCommand('copy')}catch(e){}}$(av).textContent=ok?'Copiado. Agora é só colar no WhatsApp.':'O texto está logo abaixo para copiar.'}
-$('oCop').addEventListener('click',()=>{const o=somaOrc();if(!o.l.length||o.semPreco){$('avOrc').textContent=o.l.length?'Complete o preço das peças antes de copiar.':'Escolha as peças primeiro.';return}
-  copiar(textoOrc(),'avOrc')});
-$('copTab').addEventListener('click',()=>{const t=['*Caixas de abelha* - preços de '+br(hoje()),''];let n=0;for(const m of S.modelos){const l=m.pecas.map(p=>[p,conta(p).preco]).filter(x=>x[1]!=null);if(!l.length)continue;n++;t.push('*Modelo '+m.nome+'*');for(const [p,v] of l)t.push(p.nome+': '+R(v));const k=caixa(m).preco;if(k!=null)t.push('*Caixa completa: '+R(k)+'*');if(temCh(m)&&caixaCh(m).preco!=null)t.push('*Caixa com tampa chalé: '+R(caixaCh(m).preco)+'*');t.push('')}if(!n){$('avTab').textContent='Ainda não tem peça com preço.';return}copiar(t.join('\n').trim(),'avTab')});
+/* ---------- abas ---------- */
+function mostrarAba(a) {
+  if (!['gado','animais','cv','relatorios'].includes(a)) a = 'racoes';
+  for (const n of ['racoes','gado','animais','cv','relatorios']) $('aba-' + n).hidden = a !== n;
+  document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+}
+document.querySelector('.abas').addEventListener('click', e => {
+  const b = e.target.closest('[data-aba]'); if (!b) return;
+  mostrarAba(b.dataset.aba);
+  try { history.replaceState(null, '', b.dataset.aba === 'racoes' ? location.pathname + location.search : '#' + b.dataset.aba); } catch(err) {}
+  if (b.dataset.aba === 'gado') desenharGado();
+  if (b.dataset.aba === 'animais') desenharAnimais();
+  if (b.dataset.aba === 'relatorios') { desenharGado(); desenharAnimais(); desenharHist(); desenharResultado(); }
+  if (b.dataset.aba === 'cv') desenharCV();
+});
 
-/* cópia e restauração */
-const aviso=(t,ruim)=>{$('bkAv').textContent=t;$('bkAv').className=ruim?'falta':'ok'};
-$('bkFaz').addEventListener('click',async()=>{
-  const txt=JSON.stringify({app:'caixas-de-abelha',versao:1,feitoEm:new Date().toISOString(),dados:S},null,1),nome='Copia caixas '+br(hoje()).replace(/\//g,'-')+'.json';
-  try{if(dlFn)await dlFn.save({filename:nome,data:txt});else{const f=new File([txt],nome,{type:'application/json'});
-      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
-      else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
-    grava(KB,new Date().toISOString());dCopia();aviso('Cópia pronta. Confira se o arquivo está no WhatsApp ou em Arquivos.')}
-  catch(e){if(e&&(e.name==='AbortError'||e.code==='declined'))aviso('Cópia cancelada.',true);else aviso('Não deu para criar o arquivo aqui. Tente abrir no navegador.',true)}});
-let pend=null;
-function pede(d,q){pend=normal(d);$('bkTxt').textContent=`Cópia de ${q}: ${pend.materiais.length} materiais, ${pend.modelos.length} modelos e ${pend.historico.length} dias de histórico. Ela troca tudo o que está no app agora.`;$('bkConf').hidden=false;aviso('');$('bkConf').scrollIntoView({block:'center'})}
-$('bkAbre').addEventListener('click',()=>{$('bkArq').value='';$('bkArq').click()});
-$('bkArq').addEventListener('change',async()=>{const f=$('bkArq').files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.app!=='caixas-de-abelha'||!valido(p.dados))throw 0;pede(p.dados,new Date(p.feitoEm).toLocaleDateString('pt-BR'))}catch(e){pend=null;$('bkConf').hidden=true;aviso('Esse arquivo não é uma cópia deste app. Nada foi mudado.',true)}});
-$('autos').addEventListener('click',e=>{const b=e.target.closest('[data-au]');if(!b)return;const x=arr(ler(KA)).filter(x=>x&&x.dia&&valido(x.dados))[+b.dataset.au];if(x)pede(x.dados,br(x.dia))});
-$('bkNao').addEventListener('click',()=>{pend=null;$('bkConf').hidden=true});
-$('bkSim').addEventListener('click',()=>{if(!pend)return;if(!grava(KV,S)){/* segue: a troca foi confirmada */}S=pend;pend=null;$('bkConf').hidden=true;salvar();tudo();aviso('Cópia restaurada.')});
-$('bkVolta').addEventListener('click',()=>{const v=ler(KV);if(!valido(v))return;S=normal(v);try{localStorage.removeItem(KV)}catch(e){}salvar();tudo();aviso('Voltou como estava antes.')});
+/* ---------- trato e pesagem ---------- */
+document.addEventListener('click', e => { if (e.target.closest('#irAnimais')) { mostrarAba('animais'); try { history.replaceState(null, '', '#animais'); } catch(err) {} desenharAnimais(); const l = $('lData'); if (l) l.closest('section').scrollIntoView({block:'start', behavior:'smooth'}); } });
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const dataDe = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const diasEntre = (a,b) => Math.round((dataDe(b) - dataDe(a)) / 86400000);
+const br = s => dataDe(s).toLocaleDateString('pt-BR');
+const brCurta = s => dataDe(s).toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+const n0 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:0});
+const n1 = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const ordP = () => pesagens.slice().sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
+$('tData').value = hojeISO(); $('pData').value = hojeISO(); $('sData').value = hojeISO(); $('cAte').value = hojeISO();
+{ const d = new Date(); d.setDate(d.getDate() - 14); $('cDe').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+// silagem é um ingrediente dado direto no cocho (sem receita)
+const ehSilagem = nome => /silagem/i.test(nome || '');
+const ingSilagem = () => Object.keys(precos).filter(ehSilagem);
+$('pPeso').addEventListener('input', () => { delete $('pAdd').dataset.conf; });
 
-/* início */
-if(S.salvoEm)status('Salvo '+hora(S.salvoEm));
-autoCopia();abre(location.hash.slice(1));
-if(window.claude&&claude.use){
-  claude.use('downloads').then(d=>{dlFn=d}).catch(()=>{});
-  claude.use('db').then(d=>{if(!d)return;db=d;db.doc('estado/atual').onSnapshot(s=>{
-    if(s.metadata&&s.metadata.fromCache)return;const r=s.exists?s.data():null;dbPronto=true;let v=null;try{v=r&&JSON.parse(r.json)}catch(e){}
-    const base=S;
-    if(valido(v)&&(!base.salvoEm||v.salvoEm>base.salvoEm)){const n=normal(v);grava(K,n);S=n;status('Salvo '+hora(S.salvoEm));autoCopia();tudo()}
-    else if(base.salvoEm&&(!v||base.salvoEm>v.salvoEm))nuvem()},()=>{})}).catch(()=>{})}
+function opcoesRacao() {
+  const silagens = ingSilagem();
+  const atual = $('tRec').value, atualS = $('sRec').value;
+  $('tRec').innerHTML = receitas.map(r => `<option${r.nome===atual?' selected':''}>${esc(r.nome)}</option>`).join('');
+  const r = receitas.find(x => x.nome === $('tRec').value);
+  $('tBat').textContent = '+1 batida' + (r ? ` (${kg(conta(r).peso)})` : '');
+  $('sRec').innerHTML = silagens.length ? silagens.map(n => `<option${n===atualS?' selected':''}>${esc(n)}</option>`).join('') : '<option value="">Sem ingrediente de silagem</option>';
+  const ps = precos[$('sRec').value];
+  $('sPreco').textContent = silagens.length ? (ps != null ? `Preço do quilo: ${real(ps)} (muda em Rações e preços)` : 'Sem preço: coloque o preço da silagem em Rações e preços.') : '';
+  $('sPreco').style.color = silagens.length && ps == null ? 'var(--red)' : '';
+  $('sAdd').disabled = !silagens.length;
+  if (!silagens.length && !$('sAviso').textContent) { $('sAviso').style.color = 'var(--red)'; $('sAviso').textContent = 'Cadastre o ingrediente "Silagem" com o preço, na aba Rações e preços.'; }
+  if (silagens.length && $('sAviso').textContent.startsWith('Cadastre o ingrediente')) $('sAviso').textContent = '';
+}
+$('tRec').addEventListener('change', opcoesRacao);
+$('sRec').addEventListener('change', opcoesRacao);
+$('sAdd').addEventListener('click', () => {
+  const av = $('sAviso'); av.style.color = '';
+  const n = $('sRec').value, q = lerNum($('sKg').value), d = $('sData').value;
+  if (!n || !(n in precos)) { av.style.color = 'var(--red)'; av.textContent = 'Escolha a silagem.'; return; }
+  if (precos[n] == null) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o preço da silagem em Rações e preços.'; return; }
+  if (!(q > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque os quilos.'; return; }
+  if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
+  tratos.push({id: novoId(), data: d, receita: n, kg: q, custoKg: precos[n]});
+  $('sKg').value = ''; av.textContent = `Registrado ✓ ${kg(q)} de ${n} = ${real(q * precos[n])}`;
+  desenharGado(); salvar();
+});
+$('tBat').addEventListener('click', () => {
+  const r = receitas.find(x => x.nome === $('tRec').value); if (!r) return;
+  $('tKg').value = n1((lerNum($('tKg').value) || 0) + conta(r).peso);
+});
+$('tAdd').addEventListener('click', () => {
+  const av = $('tAviso'); av.style.color = '';
+  const r = receitas.find(x => x.nome === $('tRec').value), q = lerNum($('tKg').value), d = $('tData').value;
+  if (!r) { av.style.color = 'var(--red)'; av.textContent = 'Escolha a ração.'; return; }
+  if (!(q > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque os quilos.'; return; }
+  if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
+  tratos.push({id: novoId(), data: d, receita: r.nome, kg: q, custoKg: conta(r).porKg});
+  $('tKg').value = ''; av.textContent = `Registrado ✓ ${kg(q)} de ${r.nome}`;
+  desenharGado(); salvar();
+});
+$('pAdd').addEventListener('click', () => {
+  const av = $('pAviso'); av.style.color = '';
+  const d = $('pData').value, p = lerNum($('pPeso').value), c = lerNum($('pCab').value);
+  if (!d) { av.style.color = 'var(--red)'; av.textContent = 'Escolha o dia.'; return; }
+  if (!(p > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o peso médio.'; return; }
+  if (!(c > 0)) { av.style.color = 'var(--red)'; av.textContent = 'Coloque o número de cabeças.'; return; }
+  if (p > 1200 && !$('pAdd').dataset.conf) { av.style.color = 'var(--red)'; av.textContent = `Esse peso parece o total do lote. A média seria ${n1(p/c)} kg por cabeça. Corrija, ou toque de novo em Registrar para salvar assim.`; $('pAdd').dataset.conf = '1'; return; }
+  delete $('pAdd').dataset.conf;
+  if (pesagens.some(x => x.data === d)) { av.style.color = 'var(--red)'; av.textContent = 'Já tem pesagem nesse dia. Apague a outra antes.'; return; }
+  pesagens.push({id: novoId(), data: d, peso: p, cabecas: Math.round(c)});
+  $('pPeso').value = ''; av.textContent = 'Pesagem registrada ✓';
+  desenharGado(); salvar();
+});
+
+function consumo(de, ate) { // de <= data < ate
+  const ts = tratos.filter(t => t.data >= de && (ate == null || t.data < ate));
+  const porRec = {}; let kgT = 0, custo = 0;
+  for (const t of ts) {
+    kgT += t.kg; custo += t.kg * t.custoKg;
+    const x = porRec[t.receita] || (porRec[t.receita] = {kg: 0, custo: 0});
+    x.kg += t.kg; x.custo += t.kg * t.custoKg;
+  }
+  return {kgT, custo, porRec};
+}
+// tabela com o gasto de cada tipo de ração (silagem marcada)
+function tabelaTipos(c, titulo) {
+  const linhas = Object.entries(c.porRec).sort((a, b) => b[1].custo - a[1].custo);
+  if (!linhas.length) return '';
+  const pct = v => dec(c.custo ? v / c.custo * 100 : 0, 0) + '%';
+  const grupo = (nome, itens, cls) => {
+    if (!itens.length) return '';
+    const kgG = itens.reduce((s, [, x]) => s + x.kg, 0), rG = itens.reduce((s, [, x]) => s + x.custo, 0);
+    return `<div class="grupo ${cls}"><div class="gtit">${nome}</div>${itens.map(([n, x]) => `<div class="gl"><span>${esc(n)}<small class="num">${n0(x.kg)} kg · ${pct(x.custo)} do custo</small></span><b class="num">${real(x.custo)}</b></div>`).join('')}
+      <div class="gl sub"><span>Total da ${nome.toLowerCase()}<small class="num">${n0(kgG)} kg · ${pct(rG)} do custo</small></span><b class="num">${real(rG)}</b></div></div>`;
+  };
+  return `<div class="tipos"><h4>${titulo}</h4>${grupo('Ração', linhas.filter(([n]) => !ehSilagem(n)), 'rac')}${grupo('Silagem', linhas.filter(([n]) => ehSilagem(n)), 'sil')}
+    <div class="gl total"><span>Total do trato<small class="num">${n0(c.kgT)} kg</small></span><b class="num">${real(c.custo)}</b></div></div>`;
+}
+function periodos() {
+  const ps = ordP(), out = [];
+  for (let i = 1; i < ps.length; i++) {
+    const a = ps[i-1], b = ps[i], dias = diasEntre(a.data, b.data), c = consumo(a.data, b.data);
+    const ganhoCab = b.peso - a.peso, cab = b.cabecas, ganho = ganhoCab * cab;
+    out.push({a, b, dias, ...c, ganhoCab, cab, ganho, gmd: dias ? ganhoCab/dias : 0, porKg: ganho > 0 ? c.custo/ganho : null, conv: ganho > 0 ? c.kgT/ganho : null, cabDia: dias && cab ? c.kgT/cab/dias : 0});
+  }
+  return out.reverse();
+}
+// próxima pesagem: segue o intervalo das duas últimas pesagens (sem elas, 30 dias)
+function intervaloPesagem() {
+  const ps = ordP(); if (ps.length < 2) return 30;
+  const d = diasEntre(ps[ps.length-2].data, ps[ps.length-1].data); return d > 0 ? d : 30;
+}
+function proximaPesagem(ultData) { const px = dataDe(ultData); px.setDate(px.getDate() + intervaloPesagem()); return px; }
+
+const abertos = new Set();
+function desenharGado() {
+  opcoesRacao();
+  const ps = ordP(), ult = ps[ps.length-1];
+  if (!$('pCab').value && ult) $('pCab').value = ult.cabecas;
+  // aberto
+  if (ult) {
+    const c = consumo(ult.data, null), dias = Math.max(diasEntre(ult.data, hojeISO()), 0) + 1;
+    $('aDesde').textContent = `Desde ${br(ult.data)}: ${ult.cabecas} cabeças com ${n1(ult.peso)} kg de média.`;
+    $('aberto').innerHTML = `<div><span>Dias (com hoje)</span><b>${dias}</b></div><div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div><div><span>Por cabeça por dia</span><b>${dias ? n1(c.kgT/ult.cabecas/dias) : '0'} kg</b></div>`;
+    $('abertoRec').innerHTML = tabelaTipos(c, 'Por tipo de ração');
+    const px = proximaPesagem(ult.data);
+    const faltam = Math.round((px - dataDe(hojeISO())) / 86400000);
+    $('prox').textContent = 'Próxima pesagem: ' + px.toLocaleDateString('pt-BR') + (faltam > 0 ? ` (faltam ${faltam} dias)` : faltam === 0 ? ' (hoje)' : ' (já passou)') + ` · a cada ${intervaloPesagem()} dias, igual à última`;
+  } else {
+    const c = consumo('0000-00-00', null);
+    $('aDesde').textContent = 'Faça a primeira pesagem para começar a conta. Até lá, os tratos vão somando:';
+    $('aberto').innerHTML = `<div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div>`;
+    $('abertoRec').innerHTML = tabelaTipos(c, 'Por tipo de ração');
+    $('prox').textContent = '';
+  }
+  $('pStatus').textContent = ult ? `Última pesagem: ${br(ult.data)} · ${ult.cabecas} cabeças · ${n1(ult.peso)} kg de média` + (ult.doLote ? ' (aba Animais)' : ' (só a média)') : 'Nenhuma pesagem ainda.';
+  // períodos
+  const per = periodos();
+  $('periodos').innerHTML = per.length ? per.map(p => `<details class="box per dobra" data-per="${p.a.data}|${p.b.data}"${abertos.has(p.a.data + '|' + p.b.data) ? ' open' : ''}>
+    <summary><span class="dtit"><b>${brCurta(p.a.data)} a ${brCurta(p.b.data)}</b><small>${p.a.data.slice(0,4) === p.b.data.slice(0,4) ? p.b.data.slice(0,4) : p.a.data.slice(0,4) + '–' + p.b.data.slice(0,4)} · ${p.dias} dias · ${p.cab} cab.</small></span>
+      <span class="dval">${p.porKg != null ? `<b class="num">${real(p.porKg)}</b><small>por kg ganho</small>` : `<b class="num">${real(p.custo)}</b><small>custo do trato</small>`}</span>
+      <span class="seta" aria-hidden="true"></span></summary>
+    <div class="dcorpo">
+    ${p.porKg != null ? `<div class="destaque"><span>Cada quilo que o gado ganhou custou</span><b>${real(p.porKg)}</b></div>` : `<p class="alerta" style="font-size:19px">O gado não ganhou peso nesse período, então não dá para calcular o custo por quilo ganho.</p>`}
+    <table>
+      <tr><td>Peso médio</td><td class="num">${n1(p.a.peso)} → ${n1(p.b.peso)} kg</td></tr>
+      <tr><td>Ganho por animal</td><td class="num">${n1(p.ganhoCab)} kg</td></tr>
+      <tr><td>Ganho por dia</td><td class="num">${dec(p.gmd, 2)} kg</td></tr>
+      <tr><td>Ganho do lote (${p.cab} cab.)</td><td class="num">${n0(p.ganho)} kg</td></tr>
+      <tr><td>Trato gasto (ração + silagem)</td><td class="num">${n0(p.kgT)} kg</td></tr>
+      <tr><td>Por cabeça por dia</td><td class="num">${n1(p.cabDia)} kg</td></tr>
+      <tr><td>Custo do trato</td><td class="num">${real(p.custo)}</td></tr>
+      ${p.conv != null ? `<tr><td>Trato para ganhar 1 kg</td><td class="num">${n1(p.conv)} kg</td></tr>` : ''}
+    </table>${tabelaTipos(p, 'Custo por tipo de ração')}${p.kgT === 0 ? '<p class="alerta">Nenhum trato registrado nesse período.</p>' : ''}</div></details>`).join('')
+    : `<p class="dica">${ps.length ? 'Com a próxima pesagem aparece aqui quanto custou cada quilo ganho.' : 'Depois de duas pesagens aparece aqui quanto custou cada quilo ganho.'}</p>`;
+  // listas
+  const ts = tratos.slice().sort((a,b) => a.data < b.data ? 1 : a.data > b.data ? -1 : 0).slice(0, 100);
+  $('lTratos').innerHTML = ts.length ? ts.map(t => `<li><span>${esc(br(t.data))} · ${esc(t.receita)}<small class="num">${kg(t.kg)} × ${real(t.custoKg)} = ${real(t.kg*t.custoKg)}</small></span><button class="x" data-apagaT="${esc(t.id)}" aria-label="Apagar trato">×</button></li>`).join('') : '<li>Nenhum trato ainda.</li>';
+  $('lPesos').innerHTML = ps.length ? ps.slice().reverse().map(p => `<li><span>${esc(br(p.data))}<small class="num">${n1(p.peso)} kg de média · ${p.cabecas} cabeças${p.doLote ? ' · aba Animais' : ''}</small></span><button class="x" data-apagaP="${esc(p.id)}" aria-label="Apagar pesagem">×</button></li>`).join('') : '<li>Nenhuma pesagem ainda.</li>';
+}
+function apagarCom(b, fazer) {
+  if (b.dataset.conf) { fazer(); desenharGado(); salvar(); return; }
+  b.dataset.conf = '1'; b.textContent = 'Apagar?'; b.style.fontSize = '16px';
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.conf; b.textContent = '×'; b.style.fontSize = ''; } }, 4000);
+}
+$('lTratos').addEventListener('click', e => { const b = e.target.closest('[data-apagaT]'); if (b) apagarCom(b, () => { tratos = tratos.filter(t => t.id !== b.dataset.apagat); }); });
+$('lPesos').addEventListener('click', e => { const b = e.target.closest('[data-apagaP]'); if (b) apagarCom(b, () => { pesagens = pesagens.filter(p => p.id !== b.dataset.apagap); }); });
+$('periodos').addEventListener('toggle', e => {
+  const d = e.target.closest('details[data-per]'); if (!d) return;
+  if (d.open) abertos.add(d.dataset.per); else abertos.delete(d.dataset.per);
+}, true);
+$('copRes').addEventListener('click', async () => {
+  const per = periodos(), t = ['*Resumo do gado*', ''];
+  if (!per.length) t.push('Ainda não tem duas pesagens.');
+  for (const p of per) {
+    t.push(`*${br(p.a.data)} a ${br(p.b.data)}* (${p.dias} dias)`);
+    if (p.porKg != null) t.push('Cada kg ganho custou: ' + real(p.porKg));
+    t.push(`Peso médio: ${n1(p.a.peso)} → ${n1(p.b.peso)} kg`, `Ganho por animal: ${n1(p.ganhoCab)} kg (${dec(p.gmd,2)} kg/dia)`, `Trato gasto: ${n0(p.kgT)} kg = ${real(p.custo)}`);
+    Object.entries(p.porRec).sort((a, b) => b[1].custo - a[1].custo).forEach(([n, x]) => t.push(`• ${n}: ${n0(x.kg)} kg = ${real(x.custo)}`));
+    t.push('');
+  }
+  const txt = t.join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copAviso').textContent = 'Copiado ✓ Agora é só colar no WhatsApp.'; }
+  catch(e) { $('txt').value = txt; mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
+});
+
+/* ---------- animais ---------- */
+const nomeBr = b => 'Brinco ' + b;
+const pesosDe = id => pesos.filter(p => p.animal === id).sort((a,b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
+const ultimoPeso = id => { const ps = pesosDe(id); return ps[ps.length-1] || null; };
+const ordAnimais = () => animais.slice().sort((a,b) => String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', {numeric:true}));
+$('aData').value = hojeISO(); $('lData').value = hojeISO();
+function aMsg(id, t, ruim) { const a = $(id); a.textContent = t; a.style.color = ruim ? 'var(--red)' : ''; }
+
+$('aAdd').addEventListener('click', () => {
+  const br0 = $('aBrinco').value.trim().replace(/\s+/g,' '), d = $('aData').value, p = lerNum($('aPeso').value);
+  if (!br0) return aMsg('aAviso', 'Coloque o número do brinco.', true);
+  if (animais.some(a => String(a.brinco).toLowerCase() === br0.toLowerCase())) return aMsg('aAviso', 'Já tem um animal com esse brinco.', true);
+  if (!d) return aMsg('aAviso', 'Escolha o dia.', true);
+  if (!(p > 0)) return aMsg('aAviso', 'Coloque o peso.', true);
+  const a = {id: novoId(), brinco: br0, entrada: d};
+  animais.push(a); pesos.push({id: novoId(), animal: a.id, data: d, peso: p});
+  $('aBrinco').value = ''; $('aPeso').value = ''; aMsg('aAviso', `${nomeBr(br0)} adicionado ✓ ${n1(p)} kg`);
+  sincLote(); desenharAnimais(); desenharGado(); salvar(); $('aBrinco').focus();
+});
+
+$('lSalvar').addEventListener('click', () => {
+  const d = $('lData').value; if (!d) return aMsg('lAviso', 'Escolha o dia.', true);
+  let n = 0;
+  document.querySelectorAll('#lLista input[data-an]').forEach(inp => {
+    const p = lerNum(inp.value); if (!(p > 0)) return;
+    const id = inp.dataset.an;
+    pesos = pesos.filter(x => !(x.animal === id && x.data === d));
+    pesos.push({id: novoId(), animal: id, data: d, peso: p}); n++;
+  });
+  if (!n) return aMsg('lAviso', 'Coloque o peso de pelo menos um animal.', true);
+  const doDia = pesos.filter(x => x.data === d && animais.some(a => a.id === x.animal));
+  const media = doDia.reduce((s,x) => s + x.peso, 0) / doDia.length;
+  pesagens = pesagens.filter(x => x.data !== d);
+  pesagens.push({id: novoId(), data: d, peso: Math.round(media * 10) / 10, cabecas: doDia.length, doLote: true});
+  rEscolhido = false;
+  aMsg('lAviso', `Pesagem salva ✓ ${doDia.length} animais, média de ${n1(media)} kg`);
+  desenharAnimais(); desenharGado(); salvar();
+});
+
+function sincLote() {
+  pesagens = pesagens.flatMap(pg => {
+    if (!pg.doLote) return [pg];
+    const doDia = pesos.filter(x => x.data === pg.data && animais.some(a => a.id === x.animal));
+    if (!doDia.length) return [];
+    return [{...pg, peso: Math.round(doDia.reduce((s,x) => s + x.peso, 0) / doDia.length * 10) / 10, cabecas: doDia.length}];
+  });
+}
+function pesoAte(id, data) { let r = null; for (const p of pesosDe(id)) { if (p.data <= data) r = p; } return r; }
+function rateio(de, ate) {
+  // cada trato é dividido entre os animais presentes naquele dia, pelo peso de cada um
+  const fim = ate || hojeISO(), c = consumo(de || '0000-00-00', ate);
+  const ts = tratos.filter(t => t.data >= (de || '0000-00-00') && (ate == null || t.data < ate));
+  const custoA = new Map();
+  for (const t of ts) {
+    const pres = [];
+    for (const a of animais) {
+      if (a.entrada > t.data) continue;
+      if (vendido(a) && a.venda.data <= t.data) continue;
+      const p = pesoAte(a.id, t.data) || pesosDe(a.id)[0]; if (!p) continue;
+      pres.push([a.id, p.peso]);
+    }
+    const soma = pres.reduce((s, x) => s + x[1], 0); if (!soma) continue;
+    for (const [id, w] of pres) custoA.set(id, (custoA.get(id) || 0) + t.kg * t.custoKg * w / soma);
+  }
+  const linhas = [];
+  for (const a of ordAnimais()) {
+    const ps = pesosDe(a.id); if (!ps.length) continue;
+    const vend = vendido(a) ? a.venda.data : null;
+    if (vend && !custoA.get(a.id)) continue;
+    const saiu = vend && vend < fim, fimA = saiu ? vend : fim;
+    let ini = de ? pesoAte(a.id, de) : null;
+    if (!ini) ini = ps.find(p => (!de || p.data >= de) && p.data <= fimA) || null;
+    if (!ini && !custoA.get(a.id)) continue;
+    const fimP = ate && ini ? (ps.find(p => p.data === (saiu ? vend : ate)) || null) : null;
+    const ganho = fimP && fimP.data > ini.data ? fimP.peso - ini.peso : null;
+    linhas.push({a, ini: ini || ps[0], fimP, ganho, custo: custoA.get(a.id) || 0});
+  }
+  for (const l of linhas) { l.parte = c.custo ? l.custo / c.custo : 0; l.porKg = l.ganho > 0 ? l.custo / l.ganho : null; }
+  return {linhas, custo: c.custo, kgT: c.kgT};
+}
+function rateioTotal() {
+  const ps = ordP(), acc = new Map(); let custo = 0, kgT = 0;
+  for (let i = 1; i < ps.length; i++) {
+    const r = rateio(ps[i-1].data, ps[i].data); custo += r.custo; kgT += r.kgT;
+    for (const l of r.linhas) {
+      const x = acc.get(l.a.id) || {a: l.a, ini: l.ini, fimP: null, custo: 0, ganho: 0, temGanho: false};
+      x.custo += l.custo; if (l.ganho != null) { x.ganho += l.ganho; x.temGanho = true; } if (l.fimP) x.fimP = l.fimP; acc.set(l.a.id, x);
+    }
+  }
+  const linhas = [...acc.values()].map(x => ({...x, ganho: x.temGanho ? x.ganho : null, parte: custo ? x.custo / custo : 0, porKg: x.temGanho && x.ganho > 0 ? x.custo / x.ganho : null}));
+  return {linhas, custo, kgT};
+}
+let custom = null; // {de, ate} escolhidas no relatório (as duas contam)
+const diaSeguinte = s => { const d = dataDe(s); d.setDate(d.getDate() + 1); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function cabecasNoDia(dia) {
+  if (animais.length) return animais.filter(a => a.entrada <= dia && !(vendido(a) && a.venda.data <= dia)).length;
+  const p = ordP().filter(x => x.data <= dia).slice(-1)[0]; return p ? p.cabecas : 0;
+}
+function desenharCustom() {
+  if (!custom) { $('cRes').innerHTML = ''; return; }
+  const {de, ate} = custom, c = consumo(de, diaSeguinte(ate)), dias = diasEntre(de, ate) + 1, cab = cabecasNoDia(ate);
+  const ps = ordP(), pIni = ps.filter(p => p.data <= de).slice(-1)[0], pFim = ps.filter(p => p.data <= ate).slice(-1)[0];
+  const exato = pIni && pFim && pIni.data === de && pFim.data === ate && pFim.data > pIni.data;
+  const ganho = exato ? (pFim.peso - pIni.peso) * pFim.cabecas : null;
+  $('cRes').innerHTML = `<h3 style="font-size:21px;margin:16px 0 8px">${br(de)} a ${br(ate)} · ${dias} dia${dias > 1 ? 's' : ''}</h3>
+    ${exato && ganho > 0 ? `<div class="destaque"><span>Cada quilo que o gado ganhou custou</span><b>${real(c.custo / ganho)}</b></div>` : ''}
+    <div class="big"><div><span>Trato gasto</span><b>${n0(c.kgT)} kg</b></div><div><span>Custo do trato</span><b>${real(c.custo)}</b></div>
+      <div><span>Por cabeça por dia</span><b>${cab ? n1(c.kgT / cab / dias) : '0'} kg</b></div><div><span>Cabeças</span><b>${cab}</b></div></div>
+    ${tabelaTipos(c, 'Custo por tipo de ração') || '<p class="alerta">Nenhum trato registrado nessas datas.</p>'}
+    <p class="dica" style="margin-top:8px">${exato ? `Ganho do lote: ${n0(ganho)} kg (${n1(pFim.peso - pIni.peso)} kg por animal).` : 'Para ver o custo do quilo ganho, escolha "De" e "Até" em dias de pesagem.'}</p>`;
+}
+$('cVer').addEventListener('click', () => {
+  const de = $('cDe').value, ate = $('cAte').value, av = $('cAviso'); av.style.color = 'var(--red)';
+  if (!de || !ate) { av.textContent = 'Escolha as duas datas.'; return; }
+  if (de > ate) { av.textContent = 'A data "De" precisa ser antes da data "Até".'; return; }
+  av.textContent = ''; custom = {de, ate}; desenharCustom();
+  rEscolhido = true; desenharAnimais(); $('rPer').value = 'custom'; desenharRateio();
+});
+function periodoEscolhido() {
+  const ps = ordP(), v = $('rPer').value;
+  if (v === 'custom' && custom) return {de: custom.de, ate: diaSeguinte(custom.ate), custom: true};
+  if (v === 'aberto' || !v) return {de: ps.length ? ps[ps.length-1].data : null, ate: null};
+  if (v === 'inicio') return {de: ps[0].data, ate: ps[ps.length-1].data, total: true};
+  const [de, ate] = v.split('|'); return {de, ate};
+}
+function desenharRateio() {
+  const {de, ate, total} = periodoEscolhido(), r = total ? rateioTotal() : rateio(de, ate);
+  if (!r.linhas.length) { $('rateio').innerHTML = '<p class="dica">Adicione os animais com o peso para aparecer o rateio.</p>'; return; }
+  const comKg = r.linhas.filter(l => l.porKg != null).sort((a,b) => a.porKg - b.porKg);
+  const melhor = comKg.length >= 2 ? comKg[0].a.id : null, pior = comKg.length >= 2 ? comKg[comKg.length-1].a.id : null;
+  $('rateio').innerHTML = `<p class="dica" style="margin:0 0 6px">Ração no período: <b class="num">${n0(r.kgT)} kg = ${real(r.custo)}</b>${ate ? '' : ' (até hoje)'}</p><ul class="rat">${r.linhas.map(l => `<li><span><b>${esc(nomeBr(l.a.brinco))}</b>${l.a.id===melhor?'<span class="tag bom">melhor</span>':''}${l.a.id===pior?'<span class="tag mau">pior</span>':''}<small class="num">${l.fimP ? `${n1(l.ini.peso)} → ${n1(l.fimP.peso)} kg (${l.ganho >= 0 ? '+' : ''}${n1(l.ganho ?? 0)} kg)` : `${n1((ultimoPeso(l.a.id) || l.ini).peso)} kg`} · ${dec(l.parte*100,1)}% do custo</small></span><span class="dir">${real(l.custo)}<small>${l.porKg != null ? real(l.porKg) + ' por kg ganho' : (custom && $('rPer').value === 'custom' ? 'no período' : ate ? 'não ganhou peso' : 'até agora')}</small></span></li>`).join('')}</ul>`;
+}
+let rEscolhido = false;
+$('rPer').addEventListener('change', () => { rEscolhido = true; desenharRateio(); });
+$('rCopiar').addEventListener('click', async () => {
+  const {de, ate, total} = periodoEscolhido(), r = total ? rateioTotal() : rateio(de, ate);
+  const nome = $('rPer').selectedOptions[0]?.textContent || '';
+  const t = ['*Rateio da ração* ' + nome, `Ração: ${n0(r.kgT)} kg = ${real(r.custo)}`, ''];
+  r.linhas.forEach(l => t.push(`${nomeBr(l.a.brinco)}: ${real(l.custo)}` + (l.porKg != null ? ` (${real(l.porKg)} por kg ganho, +${n1(l.ganho)} kg)` : '')));
+  try { await navigator.clipboard.writeText(t.join('\n')); aMsg('rAviso', 'Copiado ✓ Agora é só colar no WhatsApp.'); }
+  catch(e) { $('txt').value = t.join('\n'); mostrarAba('racoes'); $('caixaTxt').hidden = false; $('caixaTxt').scrollIntoView({block:'center'}); }
+});
+
+function desenharAnimais() {
+  const lista = ativos();
+  // resumo do lote
+  const ult = lista.map(a => ultimoPeso(a.id)).filter(Boolean);
+  if (lista.length) {
+    const tot = ult.reduce((s,p) => s + p.peso, 0);
+    $('loteDica').textContent = 'Pelo último peso de cada animal.';
+    $('loteRes').innerHTML = `<div><span>Cabeças</span><b>${lista.length}</b></div><div><span>Peso médio</span><b>${n0(ult.length ? tot/ult.length : 0)} kg</b></div><div><span>Peso total</span><b>${n0(tot)} kg</b></div><div><span>Em arrobas</span><b>${n1(tot/15)} @</b></div>`;
+  } else { $('loteDica').textContent = 'Ainda não tem animais.'; $('loteRes').innerHTML = ''; }
+  // pesar o lote
+  const dia = $('lData').value;
+  $('lLista').innerHTML = lista.length ? lista.map(a => { const u = ultimoPeso(a.id), hoje = pesosDe(a.id).find(p => p.data === dia);
+    return `<div class="pl"><span><b>${esc(nomeBr(a.brinco))}</b><small>${u ? `último: ${n1(u.peso)} kg em ${brCurta(u.data)}` : 'sem peso'}</small></span><input class="inp" data-an="${esc(a.id)}" inputmode="decimal" autocomplete="off" placeholder="kg" value="${hoje ? esc(n1(hoje.peso)) : ''}" aria-label="Peso do ${esc(nomeBr(a.brinco))}"></div>`; }).join('')
+    : '<p class="dica">Adicione os animais primeiro.</p>';
+  // períodos do rateio
+  const atual = $('rPer').value, ps = ordP(), opts = [`<option value="aberto">${ps.length ? 'Desde a última pesagem (' + br(ps[ps.length-1].data) + ')' : 'Até hoje'}</option>`];
+  if (ps.length >= 3) opts.push('<option value="inicio">Desde o início (' + br(ps[0].data) + ' a ' + br(ps[ps.length-1].data) + ')</option>');
+  if (custom) opts.push(`<option value="custom">Datas escolhidas (${br(custom.de)} a ${br(custom.ate)})</option>`);
+  for (let i = ps.length - 1; i >= 1; i--) opts.push(`<option value="${ps[i-1].data}|${ps[i].data}">${br(ps[i-1].data)} a ${br(ps[i].data)}</option>`);
+  $('rPer').innerHTML = opts.join('');
+  if (rEscolhido && [...$('rPer').options].some(o => o.value === atual)) $('rPer').value = atual; else $('rPer').value = ps.length >= 2 ? ps[ps.length-2].data + '|' + ps[ps.length-1].data : 'aberto';
+  desenharRateio();
+  // cards
+  const todos = ordAnimais();
+  $('lAnimais').innerHTML = todos.length ? todos.map(a => { const ps = pesosDe(a.id), p0 = ps[0], u = ps[ps.length-1];
+    const dias = p0 && u ? diasEntre(p0.data, u.data) : 0, g = p0 && u ? u.peso - p0.peso : 0;
+    return `<article class="box animal"><h3>${esc(nomeBr(a.brinco))}</h3><table class="per" style="width:100%"><tbody>
+      <tr><td>Entrou</td><td class="num">${esc(br(a.entrada))}</td></tr>${a.compra ? `<tr><td>Compra</td><td class="num">${real(a.compra.valor)}</td></tr>` : ''}${vendido(a) ? `<tr><td>Vendido</td><td class="num">${esc(br(a.venda.data))}${a.venda.valor != null ? ' · ' + real(a.venda.valor) : ''}</td></tr>` : ''}
+      <tr><td>Último peso</td><td class="num">${u ? n1(u.peso) + ' kg' : '—'}</td></tr>
+      <tr><td>Ganhou desde a entrada</td><td class="num">${n1(g)} kg</td></tr>
+      <tr><td>Ganho por dia</td><td class="num">${dias ? dec(g/dias, 2) + ' kg' : '—'}</td></tr></tbody></table>
+      <details><summary style="font-size:19px">Pesagens (${ps.length})</summary><ul class="reg">${ps.slice().reverse().map(p => `<li><span>${esc(br(p.data))}<small class="num">${n1(p.peso)} kg</small></span><button class="x" data-apagaPeso="${esc(p.id)}" aria-label="Apagar pesagem">×</button></li>`).join('')}</ul></details>
+      <div class="acoes"><button class="btn perigo" data-apagaAnimal="${esc(a.id)}">Tirar animal</button></div></article>`; }).join('')
+    : '<p class="dica">Nenhum animal ainda.</p>';
+}
+$('lData').addEventListener('change', desenharAnimais);
+$('lAnimais').addEventListener('click', e => {
+  const bp = e.target.closest('[data-apagaPeso]');
+  if (bp) { if (bp.dataset.conf) { pesos = pesos.filter(p => p.id !== bp.dataset.apagapeso); sincLote(); desenharAnimais(); desenharGado(); salvar(); } else { bp.dataset.conf = '1'; bp.textContent = 'Apagar?'; bp.style.fontSize = '16px'; setTimeout(() => { if (bp.isConnected) { delete bp.dataset.conf; bp.textContent = '×'; bp.style.fontSize = ''; } }, 4000); } return; }
+  const ba = e.target.closest('[data-apagaAnimal]');
+  if (ba) { if (ba.dataset.conf) { const id = ba.dataset.apagaanimal; animais = animais.filter(a => a.id !== id); pesos = pesos.filter(p => p.animal !== id); sincLote(); desenharAnimais(); desenharGado(); salvar(); } else { ba.dataset.conf = '1'; ba.textContent = 'Toque de novo para tirar'; setTimeout(() => { if (ba.isConnected) { delete ba.dataset.conf; ba.textContent = 'Tirar animal'; } }, 4000); } }
+});
+
+/* ---------- compra e venda ---------- */
+const vendido = a => !!(a.venda && a.venda.data);
+const ativos = () => ordAnimais().filter(a => !vendido(a));
+function racaoDoAnimal(id) {
+  const ps = ordP(); let tot = 0;
+  for (let i = 1; i < ps.length; i++) { const l = rateio(ps[i-1].data, ps[i].data).linhas.find(x => x.a.id === id); if (l) tot += l.custo; }
+  const ab = rateio(ps.length ? ps[ps.length-1].data : null, null).linhas.find(x => x.a.id === id); if (ab) tot += ab.custo;
+  return tot;
+}
+function preencherCV() {
+  const a = animais.find(x => x.id === $('cvAnimal').value);
+  const c = (a && a.compra) || {}, v = (a && a.venda) || {};
+  $('cData').value = c.data || (a ? a.entrada : ''); $('cValor').value = c.valor != null ? dec(c.valor) : '';
+  $('vData').value = v.data || ''; $('vValor').value = v.valor != null ? dec(v.valor) : ''; $('vPeso').value = v.peso != null ? n1(v.peso) : '';
+}
+function desenharCV() {
+  const atual = $('cvAnimal').value, lista = ordAnimais();
+  $('cvAnimal').innerHTML = lista.length ? lista.map(a => `<option value="${esc(a.id)}">${esc(nomeBr(a.brinco))}${vendido(a) ? ' (vendido)' : ''}</option>`).join('') : '<option value="">Nenhum animal</option>';
+  if (lista.some(a => a.id === atual)) $('cvAnimal').value = atual;
+  preencherCV();
+}
+$('cvAnimal').addEventListener('change', () => { preencherCV(); aMsg('cvAviso', ''); });
+$('cvSalvar').addEventListener('click', () => {
+  const a = animais.find(x => x.id === $('cvAnimal').value); if (!a) return aMsg('cvAviso', 'Adicione os animais primeiro na aba Animais.', true);
+  const cv = lerNum($('cValor').value), vv = lerNum($('vValor').value), vp = lerNum($('vPeso').value), cd = $('cData').value, vd = $('vData').value;
+  if ((vv != null || vp != null) && !vd) return aMsg('cvAviso', 'Coloque o dia da venda.', true);
+  if (vd && vd < a.entrada) return aMsg('cvAviso', 'A venda não pode ser antes da entrada.', true);
+  a.compra = cv != null ? {data: cd || a.entrada, valor: cv} : undefined;
+  a.venda = vd ? {data: vd, valor: vv, peso: vp} : undefined;
+  if (!a.compra) delete a.compra; if (!a.venda) delete a.venda;
+  if (vd && vp > 0) { pesos = pesos.filter(x => !(x.animal === a.id && x.data === vd)); pesos.push({id: novoId(), animal: a.id, data: vd, peso: vp}); }
+  aMsg('cvAviso', `${nomeBr(a.brinco)} salvo ✓` + (a.venda ? ' Vendido, saiu do lote.' : ''));
+  desenharCV(); desenharAnimais(); desenharGado(); desenharResultado(); salvar();
+});
+function desenharResultado() {
+  const lista = ordAnimais().filter(a => a.compra || a.venda);
+  if (!lista.length) { $('cvRel').innerHTML = '<p class="dica">Coloque compra ou venda na aba <b>Compra e venda</b> para aparecer aqui.</p>'; return; }
+  let tC = 0, tR = 0, tV = 0, nV = 0, tRes = 0;
+  const itens = lista.map(a => {
+    const comp = a.compra ? a.compra.valor : 0, rac = racaoDoAnimal(a.id), venda = a.venda && a.venda.valor != null ? a.venda.valor : null;
+    tC += comp; tR += rac;
+    let res = '';
+    if (venda != null) { const r = venda - comp - rac; tV += venda; tRes += r; nV++; res = `<span class="${r >= 0 ? 'lucro' : 'prej'}">${r >= 0 ? 'Sobrou ' : 'Faltou '}${real(Math.abs(r))}</span>`; }
+    else res = `<span>Gasto até agora ${real(comp + rac)}</span>`;
+    const pv = a.venda && a.venda.peso, arroba = venda != null && pv ? ` · ${real(venda / (pv / 15))} por @` : '';
+    return `<li><div class="l1"><b>${esc(nomeBr(a.brinco))}</b>${res}</div><small class="num">Compra ${a.compra ? real(comp) : '—'} · Ração ${real(rac)} · Venda ${venda != null ? real(venda) : (vendido(a) ? 'sem valor' : 'ainda no lote')}${arroba}</small></li>`;
+  }).join('');
+  $('cvRel').innerHTML = `<div class="big" style="margin-bottom:12px"><div><span>Compras</span><b>${real(tC)}</b></div><div><span>Ração</span><b>${real(tR)}</b></div><div><span>Vendas (${nV})</span><b>${real(tV)}</b></div><div><span>Resultado dos vendidos</span><b class="${tRes >= 0 ? 'lucro' : 'prej'}">${real(tRes)}</b></div></div><ul class="cvres">${itens}</ul>`;
+}
+
+/* ---------- cópia de segurança ---------- */
+let downloads = null;
+let bkPendente = null;
+const bkMsg = (t, ruim) => { const a = $('bkAviso'); a.textContent = t; a.style.color = ruim ? 'var(--red)' : ''; };
+$('bkSalvar').addEventListener('click', async () => {
+  const pacote = {app: 'racoes-do-gado', versao: 1, feitoEm: new Date().toISOString(), dados: {salvoEm: dados.salvoEm, precos, receitas, historico: dados.historico || [], pesagens, tratos, animais, pesos}};
+  const texto = JSON.stringify(pacote, null, 1);
+  const nome = 'Copia racoes ' + new Date().toLocaleDateString('pt-BR').replace(/\//g, '-') + '.json';
+  try {
+    if (downloads) { await downloads.save({filename: nome, data: texto}); bkMsg('Cópia salva ✓'); return; }
+    const arq = new File([texto], nome, {type: 'application/json'});
+    if (navigator.canShare && navigator.canShare({files: [arq]})) { await navigator.share({files: [arq], title: 'Cópia das rações'}); bkMsg('Cópia pronta ✓ Guarde no WhatsApp ou em Arquivos.'); return; }
+    const url = URL.createObjectURL(arq); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    bkMsg('Cópia baixada ✓');
+  } catch(e) {
+    if (e && (e.name === 'AbortError' || e.code === 'declined')) { bkMsg(''); return; }
+    bkMsg('Não deu para fazer o arquivo aqui. Abra a página no Safari ou no computador.', true);
+  }
+});
+$('bkAbrir').addEventListener('click', () => { $('bkArq').value = ''; $('bkArq').click(); });
+$('bkArq').addEventListener('change', async () => {
+  const f = $('bkArq').files[0]; if (!f) return;
+  try {
+    const p = JSON.parse(await f.text()); const d = p && p.dados;
+    if (!p || p.app !== 'racoes-do-gado' || !d || typeof d.precos !== 'object' || !Array.isArray(d.receitas)) throw 0;
+    bkPendente = d;
+    $('bkConfTxt').textContent = `Cópia de ${new Date(p.feitoEm).toLocaleDateString('pt-BR')}: ${d.receitas.length} receitas, ${(d.tratos || []).length} tratos e ${(d.pesagens || []).length} pesagens e ${(d.animais || []).length} animais. O que está agora neste celular será trocado por isso.`;
+    $('bkConf').hidden = false; bkMsg('');
+  } catch(e) { bkPendente = null; $('bkConf').hidden = true; bkMsg('Esse arquivo não é uma cópia das rações.', true); }
+});
+$('bkNao').addEventListener('click', () => { bkPendente = null; $('bkConf').hidden = true; });
+$('bkSim').addEventListener('click', () => {
+  if (!bkPendente) return; const d = bkPendente; bkPendente = null;
+  precos = copia(d.precos); receitas = copia(d.receitas); pesagens = copia(d.pesagens || []); tratos = copia(d.tratos || []); animais = copia(d.animais || []); pesos = copia(d.pesos || []);
+  dados.historico = copia(d.historico || []); editando = null; rascunho = null;
+  $('bkConf').hidden = true; tudo(); desenharHist(); confereSite(); bkMsg('Cópia restaurada ✓'); salvar();
+});
+
+/* ---------- receitas do site ---------- */
+function confereSite() {
+  // só avisa quando o site tem receita ou ingrediente que o celular ainda não tem
+  const meus = new Set(receitas.map(r => r.nome.toLowerCase()));
+  const novas = (PADRAO.receitas || []).filter(r => !meus.has(r.nome.toLowerCase()));
+  const ingNovos = Object.keys(PADRAO.precos || {}).filter(n => !(n in precos));
+  $('avisoSite').hidden = !novas.length && !ingNovos.length;
+  if ($('avisoSite').hidden) return;
+  $('avisoSiteTxt').textContent = (novas.length ? 'Receitas que você ainda não tem: ' + novas.map(r => r.nome).join(', ') + '.' : '')
+    + (ingNovos.length ? (novas.length ? ' ' : '') + 'Ingredientes novos: ' + ingNovos.join(', ') + '.' : '');
+}
+$('usarSite').addEventListener('click', () => {
+  // acrescenta o que falta; não apaga nem troca nada do que já existe
+  const meus = new Set(receitas.map(r => r.nome.toLowerCase()));
+  for (const [n, v] of Object.entries(PADRAO.precos || {})) if (!(n in precos)) precos[n] = v;
+  for (const r of PADRAO.receitas || []) if (!meus.has(r.nome.toLowerCase())) {
+    receitas.push(JSON.parse(JSON.stringify(r)));
+    for (const [ing] of r.itens) if (!(ing in precos)) precos[ing] = null;
+  }
+  editando = null; rascunho = null; tudo(); $('avisoSite').hidden = true; salvar();
+});
+
+/* ---------- atualizar sozinho (site) ---------- */
+const VERSAO = '2026-12-24-25';
+if (/github\.io$/.test(location.hostname)) {
+  fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const VERSAO = '([^']+)'/);
+    if (!m || m[1] === VERSAO) return;
+    try { if (sessionStorage.getItem('racoes-ver') === m[1]) return; sessionStorage.setItem('racoes-ver', m[1]); } catch(e) {}
+    location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash);
+  }).catch(() => {});
+}
+
+function tudo() { desenharPrecos(); desenharQuadro(); desenharReceitas(); desenharGado(); desenharAnimais(); desenharCV(); desenharResultado(); }
+mostrarAba(location.hash.slice(1));
+tudo(); cabecalho(); desenharHist(); confereSite();
+if (window.claude && claude.use) {
+  claude.use('artifact').then(a => { artifact = a; }).catch(() => {});
+  claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+}
 }
 </script>
 </body>
